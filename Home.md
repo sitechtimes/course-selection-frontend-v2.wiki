@@ -14,5 +14,4 @@ Welcome to the course-selection-frontend-v2 wiki!
 # Dependencies 
 
 # Storyboard
-The planning and designing of this project was done on Figma:
-https://www.figma.com/file/NlJKz8GkwdqC38cF2qHDJt/Course-selector?type=design&node-id=5%3A23&mode=design&t=vaFDAq17jEQfY510-1
+The planning and designing of this project can be viewed [here](https://www.figma.com/file/NlJKz8GkwdqC38cF2qHDJt/Course-selector?type=design&node-id=5%3A23&mode=design&t=vaFDAq17jEQfY510-1) on Figma.
