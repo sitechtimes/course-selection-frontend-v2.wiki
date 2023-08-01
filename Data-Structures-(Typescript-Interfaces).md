@@ -1,4 +1,5 @@
-This page goes over how data is saved + Typescript interfaces. Each store has their own corresponding interface and will have accompanying sample data for easier understanding on how data fetched from the backend is structured. 
+This page goes over how data is saved + Typescript interfaces. Each store has their own corresponding interface and will have accompanying sample data for easier understanding on how data fetched from the backend is structured. For information on what the data in each store is used for
+
 - Stores
    - User 
    - Guidance
