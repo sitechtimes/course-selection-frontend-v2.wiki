@@ -1,11 +1,13 @@
-This page goes over how data is saved + Typescript interfaces. Each store has their own corresponding interface and will have accompanying sample data for easier understanding on how data fetched from the backend is structured. For information on what the data in each store is used for
+This page goes over how data is saved and [Typescript interfaces](https://www.typescriptlang.org/docs/handbook/2/objects.html) used in the project. Each store has their own corresponding interface, which determines what shape the data saved there have to take.
 
-- Stores
-   - User 
-   - Guidance
-   - Student
-   - Survey
-- 
+- [Store Interfaces](#stores)
+   - [User Store](#user-store) 
+   - [Guidance Store](#guidance-store)
+   - [Student Store](#student-store)
+   - [Survey Store](#survey-store)
+- [User Related Interfaces](#user-related-interfaces)
+- [Survey Interfaces](#survey-interfaces)
+- [Course Interfaces](#course-interface)
 
 ## Stores
 ### User Store
@@ -25,12 +27,50 @@ export interface user {
 
 Data saved in the userStore may look like this:
 ```javascript
-    first_name: "",
-    last_name: "",
-    email: "",
-    userType: null,
-    isLoggedIn: false,
-    access_token: "",
-    refresh_token: "",
+state: (): user => ({
+    first_name: "John",
+    last_name: "Smith",
+    email: "johns123@hello.net",
+    userType: "student",
+    isLoggedIn: true,
+    access_token: "1h2e3l4l5o6t7h8e9r0e",
+    refresh_token: "1a2b2c3d3e34444",
     loading: false,
+}),
+```
+
+### Guidance Store
+The guidance store takes the shape of this interface:
+```typescript
+export interface guidanceData {
+    allAnsweredSurveys: allAnsweredSurveys
+    allStudents: allStudents
+    allSurveys: allSurveys
+    guidance: guidanceStudentData
+    user: userData
+}
+```
+
+Data saved in the guidance store may look like this:
+```javascript
+state: (): guidanceData => ({
+        allAnsweredSurveys: {edges: [
+           {node: {
+              email: "janesmith@hello.net",
+              grade: "SOPHOMORE",
+              status: "INCOMPLETE",
+              answers: "[{greetings:'hello, i\'m a JSON string that needs to be parsed'}]",
+           },
+           {node: {
+              email: "ivysays@hello.net",
+              grade: "FRESHMAN",
+              status: "FINALIZED",
+              answers: "[{hello: 'i\'m also a JSON string}]",
+           }, ...
+        ]},
+        allStudents: {edges: []},
+        allSurveys: {edges: []},
+        guidance: {students: []},
+        user: {email: "", firstName: "", lastName: ""},
+}),
 ```
