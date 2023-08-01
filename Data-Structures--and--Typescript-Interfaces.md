@@ -1,15 +1,20 @@
-This page goes over how data is saved and [Typescript interfaces](https://www.typescriptlang.org/docs/handbook/2/objects.html) used in the project. Each store has their own corresponding interface, which determines what shape the data saved there have to take.
+This page goes over data structures with the help of [Typescript interfaces](https://www.typescriptlang.org/docs/handbook/2/objects.html).  
 
-- [Store Interfaces](#stores)
+- [Brief Overview](#brief-overview)
+- [Detailed Breakdown](#detailed-breakdown)
+   - [Survey Data](#survey-object)
+   - [Answered Survey Data](#answered-survey-object)
+   - [Course Data](#course-object)
+   - [Student Data](#student-object)
+- [Stored Data](#stored-data)
    - [User Store](#user-store) 
    - [Guidance Store](#guidance-store)
    - [Student Store](#student-store)
    - [Survey Store](#survey-store)
-- [User Related Interfaces](#user-related-interfaces)
-- [Survey Interfaces](#survey-interfaces)
-- [Course Interfaces](#course-interface)
+
 
 ## Stores
+Each store has their own corresponding interface, which determines what shape the data saved there have to take.
 ### User Store
 The user store's state takes the form of this interface:
 ```typescript
