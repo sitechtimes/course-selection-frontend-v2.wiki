@@ -145,8 +145,34 @@ The general format of student data:
 ```
 
 ## Detailed Breakdown
-### Survey Data
+Reviewing Typescript interfaces used in the project is a good way to see what data each object property holds.
 
+### Survey Data
+A survey object has the following properties:
+```
+interface survey {
+    dueDate: string
+    grade: grade
+    question: surveyQuestion[]
+}
+```
+A survey object is composed of a due date (day time string), a grade level (`FRESHMAN`, `SOPHOMORE`, `JUNIOR`, or `SENIOR`), and an array of survey questions. 
+
+A single survey question looks like this:
+```
+interface surveyQuestion {
+    question: string
+    questionType: question_type
+    id: string
+    status: question_status
+    className: string
+}
+```
+Each question has a `questionType` field, which is limited to the following options: 'GENERAL', 'BOOLEAN', 'MATH', 'ENGLISH', 'LANG', 'SS', 'TECH', 'PE', 'CAREER', 'SCIENCE', 'ARTS', and 'OTHER'.
+
+A question's question type determines how it is displayed: either as a textbox input, yes or no, or checkbox question. `GENERAL` typed questions are show as input box questions, `BOOLEAN` as yes or no, and subject typed questions (`MATH`, `ENGLISH`, etc) are shown as checkbox questions. For more specific details on how `questionType` comes into play, visit the wiki page on checkbox questions.
+
+Each question also has a `status` and a `className` field. The `status` field is used to indicate if the question has a special status, such as being optional or if the question refers to a specific class. The `className` field should only be filled out when the question's status is set to "refers to a specifc class". The reason for this will be further explained on the wiki page on boolean questions.
 
 ### Answered Survey Data
 
