@@ -2,16 +2,157 @@ This page goes over data structures with the help of [Typescript interfaces](htt
 
 - [Brief Overview](#brief-overview)
 - [Detailed Breakdown](#detailed-breakdown)
-   - [Survey Data](#survey-object)
-   - [Answered Survey Data](#answered-survey-object)
-   - [Course Data](#course-object)
-   - [Student Data](#student-object)
-- [Stored Data](#stored-data)
+   - [Survey Data](#survey-data)
+   - [Answered Survey Data](#answered-survey-data)
+   - [Course Data](#course-data)
+   - [Student Data](#student-data)
+- [Stored Data](#stores)
    - [User Store](#user-store) 
    - [Guidance Store](#guidance-store)
    - [Student Store](#student-store)
    - [Survey Store](#survey-store)
 
+## Brief Overview
+The api query made in the user store can be used as the basic outline of the data used in this project. It acts as a useful reference for properties each data object contain and what data you have to work with for different user types.
+
+The general format of guidance data:
+
+```
+  user{
+      firstName
+      lastName
+      email
+  }
+  guidance{
+      students{
+          user{
+              firstName
+              lastName
+              email
+          }
+          homeroom
+          flag
+          grade
+          coursesTaken{
+              courseCode
+          }
+          coursesRequired{
+              courseCode
+          }
+          coursesAvailable{
+              courseCode
+              subject
+              name
+          }
+          meeting
+      }
+  }
+  allSurveys {
+      edges{
+          node{
+              grade
+              question{
+                  question
+                  questionType
+                  id
+                  status
+                  className
+              }
+              dueDate
+          }
+      }
+  }
+  allAnsweredSurveys {
+      edges{
+          node{
+              email
+              answers
+              status
+              grade
+          }
+      }
+  }
+  allStudents {
+    edges{
+      node{
+        user{
+          firstName
+          lastName
+          email
+        }
+        homeroom
+        flag
+        grade
+        coursesTaken{
+          courseCode
+        }
+        coursesRequired{
+          courseCode
+        }
+        coursesAvailable{
+          courseCode
+          subject
+          name
+        }
+        meeting
+      }
+    }
+  }                       
+```
+
+The general format of student data:
+```
+
+  user{
+      firstName
+      lastName
+      email
+  }
+  student{
+      homeroom
+      grade
+      coursesTaken{
+          courseCode
+      }
+      coursesRequired{
+          courseCode
+      }
+      coursesAvailable{
+          courseCode
+          subject
+          name
+      }
+      meeting
+  }
+  survey{
+      grade
+      question{
+          question
+          questionType
+          id
+          status
+          className
+      }
+      dueDate
+  }
+  answeredSurvey{
+      email
+      answers
+      status
+      grade
+  }
+  
+```
+
+## Detailed Breakdown
+### Survey Data
+
+
+### Answered Survey Data
+
+### Course Data
+
+### Student Data
 
 ## Stores
 Each store has their own corresponding interface, which determines what shape the data saved there have to take.
