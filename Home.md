@@ -11,7 +11,7 @@ Install the projects dependencies:
 npm install
 ```
 
-Create a .env file and paste the following into the file. This is the hosted backend used for development. 
+Create a .env.development file and paste the following into the file. This is the hosted backend used for development. 
    - `VITE_URL=https://96e8-165-155-163-5.ngrok-free.app`
 
 To run the project for development:
