@@ -215,7 +215,7 @@ interface preferences {
 
 ### Course Data
 A course object is composed of the following fields:
-```
+```typescript
 interface course {
     courseCode: string
     subject: course_type
@@ -226,7 +226,7 @@ interface course {
 
 ### Student Data
 For students, their student data looks like this:
-```
+```typescript
 interface studentData { 
     coursesAvailable: course[]
     coursesRequired: course[]
@@ -237,3 +237,27 @@ interface studentData {
 }
 ```
 The `coursesAvailable`, `coursesRequired`, and `coursesTaken` fields are arrays of course objects. The `grade` field indicates the student's grade level and is limited to 'FRESHMAN', 'SOPHOMORE', 'JUNIOR', and 'SENIOR'. The `homeroom` field only includes the first 2 digits of the student's homeroom and can be treated as their graduating year. The `meeting` field is saved as a date time string. 
+
+Student data that guidance counselors get has slightly more data:
+```typescript
+interface studentGuidance extends studentData{ 
+    user: userData
+    flag: string
+}
+```
+
+The `flag` field is a string. Students without flags will have an empty string, while those with flags will have them typed out separated by commas. Currently, there are only four flags: 'Transfer' for transfer students, 'ENL' for ENL students, 'Regents' for students missing regents, and 'Team' for students who are three season athletes.
+
+Guidance counselors also get extra information about the student in the `user` field:
+```typescript
+interface userData {
+    email: string
+    firstName: string
+    lastName: string
+    isActive?: boolean
+    isGuidance?: boolean
+    isStudent?: boolean
+}
+```
+Note that `isActive`, `isGuidance`, and `isStudent` are optional. These fields are not provided for guidance counselors. 
+
