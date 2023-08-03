@@ -6,11 +6,6 @@ This page goes over data structures with the help of [Typescript interfaces](htt
    - [Answered Survey Data](#answered-survey-data)
    - [Course Data](#course-data)
    - [Student Data](#student-data)
-- [Stored Data](#stores)
-   - [User Store](#user-store) 
-   - [Guidance Store](#guidance-store)
-   - [Student Store](#student-store)
-   - [Survey Store](#survey-store)
 
 ## Brief Overview
 The api query made in the user store can be used as the basic outline of the data used in this project. It acts as a useful reference for properties each data object contain and what data you have to work with for different user types.
@@ -219,72 +214,26 @@ interface preferences {
 ```
 
 ### Course Data
+A course object is composed of the following fields:
+```
+interface course {
+    courseCode: string
+    subject: course_type
+    name: string
+}
+```
+`courseCode` is the course's unique identifier. The `subject` field are limited to 'MATH', 'ENGLISH', 'LANG', 'SS', 'TECH', 'PE', 'CAREER', 'SCIENCE', 'ARTS', and 'OTHER'. 
 
 ### Student Data
-
-## Stores
-Each store has their own corresponding interface, which determines what shape the data saved there have to take.
-### User Store
-The user store's state takes the form of this interface:
-```typescript
-export interface user {
-    first_name: string
-    last_name: string
-    email: string
-    userType: account_type
-    isLoggedIn: boolean
-    access_token: string
-    refresh_token: string
-    loading: boolean
+For students, their student data looks like this:
+```
+interface studentData { 
+    coursesAvailable: course[]
+    coursesRequired: course[]
+    coursesTaken: course[]
+    grade: grade
+    homeroom: string
+    meeting: string | null
 }
 ```
-
-Data saved in the userStore may look like this:
-```javascript
-state: (): user => ({
-    first_name: "John",
-    last_name: "Smith",
-    email: "johns123@hello.net",
-    userType: "student",
-    isLoggedIn: true,
-    access_token: "1h2e3l4l5o6t7h8e9r0e",
-    refresh_token: "1a2b2c3d3e34444",
-    loading: false,
-}),
-```
-
-### Guidance Store
-The guidance store takes the shape of this interface:
-```typescript
-export interface guidanceData {
-    allAnsweredSurveys: allAnsweredSurveys
-    allStudents: allStudents
-    allSurveys: allSurveys
-    guidance: guidanceStudentData
-    user: userData
-}
-```
-
-Data saved in the guidance store may look like this:
-```javascript
-state: (): guidanceData => ({
-        allAnsweredSurveys: {edges: [
-           {node: {
-              email: "janesmith@hello.net",
-              grade: "SOPHOMORE",
-              status: "INCOMPLETE",
-              answers: "[{greetings:'hello, i\'m a JSON string that needs to be parsed'}]",
-           },
-           {node: {
-              email: "ivysays@hello.net",
-              grade: "FRESHMAN",
-              status: "FINALIZED",
-              answers: "[{hello: 'i\'m also a JSON string}]",
-           }, ...
-        ]},
-        allStudents: {edges: []},
-        allSurveys: {edges: []},
-        guidance: {students: []},
-        user: {email: "", firstName: "", lastName: ""},
-}),
-```
+The `coursesAvailable`, `coursesRequired`, and `coursesTaken` fields are arrays of course objects. The `grade` field indicates the student's grade level and is limited to 'FRESHMAN', 'SOPHOMORE', 'JUNIOR', and 'SENIOR'. The `homeroom` field only includes the first 2 digits of the student's homeroom and can be treated as their graduating year. The `meeting` field is saved as a date time string. 
