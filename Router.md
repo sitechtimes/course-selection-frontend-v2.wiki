@@ -5,22 +5,34 @@
 
 * `/`
    * landing page upon visiting the website
+   * **navigation guard:** when the user is logged in, they can't enter this route
 * `/login`
    * login page where user can log in through google
+   * **navigation guard:** when the user is logged in, they can't enter this route
 * `/guidance/dashboard`
    * guidance landing page upon logging in
+   * **navigation guard:** students can't enter this route
 * `/guidance/studentlist`
    * where guidance counselors can view their students
+   * **navigation guard:** students can't enter this route
 * `/guidance/calendar`
    * where guidance counselors can create, modify, and view scheduled meetings with students
+   * **navigation guard:** students can't enter this route
 * `/guidance/survey/:osis`
    * where guidance counselors can view and modify a student's survey
+   * **navigation guard:** students can't enter this route
 * `/student/dashboard`
    * student landing page upon logging in
-* `/survey`
+   * **navigation guard:** guidance can't enter this route
+* `/student/survey`
    * survey page students view to complete their survey
-* `/survey/review`
+   * **navigation guard:** guidance can't enter this route; can't enter this route when survey is closed
+* `/student/survey/review`
    * final page where students confirm their answers before submitting 
+   * **navigation guard:** guidance can't enter this route; can't enter this route when survey is closed
+* `/student/survey/closed`
+   * page to view survey after due date is over or guidance has locked 
+   * **navigation guard:** guidance can't enter this route; can't enter this route when survey is open
 
 # Navigation Guards
 Navigation guards were put in place to prevent users from navigating to routes they're not authorized to go to.
@@ -74,5 +86,4 @@ Preventing guidance counselors from entering student routes work the same way:
       }
 }
 ```
-
-For more information on navigation guards and how they work, please visit the [documentation](https://router.vuejs.org/guide/advanced/navigation-guards.html).
+For more information on navigation guards and how they work, visit the [documentation](https://router.vuejs.org/guide/advanced/navigation-guards.html).
