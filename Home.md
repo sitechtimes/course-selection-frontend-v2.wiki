@@ -48,5 +48,9 @@ npm run build
 
 - vuedraggable - ^4.1.0
 
+- chart.js: ^4.3.2,
+
+- vue-chartjs": ^5.2.0,
+
 # Storyboard
 The planning and designing of this project can be viewed [here](https://www.figma.com/file/NlJKz8GkwdqC38cF2qHDJt/Course-selector?type=design&node-id=5%3A23&mode=design&t=vaFDAq17jEQfY510-1) on Figma.
