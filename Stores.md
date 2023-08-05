@@ -331,6 +331,15 @@ Simply pass in the student's email and a data time string for when the meeting s
 
 # Student Store
 ## State
+The student store takes the shape of the following interface:
+```typescript
+interface studentUser {
+    answeredSurvey: answeredSurvey[]
+    student: studentData
+    survey: survey
+    user: userData
+}
+```
 
 # Guidance Store
 ## State
@@ -366,4 +375,238 @@ allAnsweredSurveys: {edges: [
 
 # Survey Store
 ## State
+The survey store takes the shape of the following interface:
+```typescript
+interface surveyStore {
+    currentAnsweredSurvey: answeredSurvey
+    currentResponse: surveyAnswer[]
+    currentSurvey: survey
+    loading: boolean
+    open: boolean
+    submit: boolean
+    missingAnswers: string[]
+}
+```
+The survey store state is initially empty and will only be filled in once the user begins a survey. 
+
+The `currentResponse` field is used to store the survey answers from the current session. Any changes made to the survey answers by the user will be saved here. The `currentAnsweredSurvey` and `currentSurvey` fields are used to store the answered survey object and the survey, respectively, that the user is viewing. These fields are more helpful for guidance users, as they have multiple answered survey objects and different survey objects for each grade level.
+
+The `loading` field is used to indicate if any survey store actions are still running. 
+
+The `open` field indicated whether or not the survey is still available for a student to edit or not.
+
+The `submit` field indicates whether or not the survey has recently been submitted (this is used to urge the post-submission banner the appear).
+
+The `missingAnswers` field is used to indicate which questions still need to be filled in when the user attempts to submit an incomplete survey. 
+
 ## Actions
+### saveSurvey()
+As its name states, this function is used to update the user's answers to their survey. 
+```javascript
+async saveSurvey(status: status, grade: String) {
+      const userStore = useUserStore();
+      const email = this.currentAnsweredSurvey.email;
+      const answers = this.currentResponse;
+      const jsonString = JSON.stringify(answers);
+
+      await axios
+        .post(
+          `${import.meta.env.VITE_URL}/graphql/`,
+          {
+            query: `mutation updateSurvey($email: String, $answers: JSONString, $status: String, $grade: String) {
+                updateSurvey(email: $email, answers: $answers, status: $status, grade: $grade) {
+                    survey {
+                        id
+                        answers
+                        status
+                    }
+                }
+            }`,
+            variables: {
+              email: email,
+              answers: jsonString,
+              status: status,
+              grade: grade,
+            },
+          },
+          {
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${userStore.access_token}`,
+            },
+          }
+        )
+        .then((res) => {
+          const studentStore = useStudentStore()
+          const guidanceStore = useGuidanceStore()
+          if (userStore.userType === "student") {
+            studentStore.answeredSurvey[0].answers = jsonString;
+            studentStore.answeredSurvey[0].status = status;
+          } else if (userStore.userType === "guidance") {
+            let survey = guidanceStore.allAnsweredSurveys.edges.filter(x => x.node.email === this.currentAnsweredSurvey.email && x.node.grade === this.currentAnsweredSurvey.grade)
+            let studentIndex = guidanceStore.allAnsweredSurveys.edges.indexOf(survey[0])
+            guidanceStore.allAnsweredSurveys.edges[studentIndex].node.answers = jsonString;
+            guidanceStore.allAnsweredSurveys.edges[studentIndex].node.status = status;
+          } 
+          if(status === 'COMPLETE') {
+            this.submit = true
+            setTimeout(() => {
+              this.submit = false
+            }, 1500)
+          }
+        });
+    },
+```
+This function takes in two arguments: status and grade. As you may already know from the Data Structures page, a answered survey object contains a field `status`, which indicates its status of completion. Here, we pass in 'INCOMPLETE' for status if the user is simply saving or 'COMPLETE' if the user is submitting their survey. For guidance counselors, when they submit a student's survey, the passed in status is 'FINALIZED', showing that the guidance counselor has looked it over.
+
+The second parameter, grade, is for backend purposes. A student may have multiple answered surveys that accumulate through each grade level. Passing in a grade level insures that the survey answers are saved to the correct answered survey object. 
+
+As mentioned in the Data Structures page, answers for surveys are saved as a JSON string in the backend, so we have to stringify the `currentResponse` field. Remember, the `currentResponse` field is used to hold most recent changes made to survey answers. The last piece of information the backend needs to update the survey answers is the email of the student to whom the survey answers belong to. This information is taken from the survey store's `currentAnsweredSurvey` field. 
+
+Once the request is made to the backend, we save the new answer and survey status in the frontend as well. If the survey had been submitted (not just saved), then we change the `submit` field to true to trigger a banner to appear (to let the user know the survey has been submitted successfully).
+
+### startSurvey()
+When a user begins their survey, we need to create a answered survey object for them to store their answers. 
+```javascript
+async startSurvey(email: string, grade: grade) {
+      const userStore = useUserStore();
+      const answers: Array<object> = [];
+      const allChosen = {
+        id: "allChosenCourses",
+        answer: {
+          courses: [],
+          preference: [],
+        }
+      };
+
+      const noteToGuidance = {
+        id: "noteToGuidance",
+        answer: "",
+      };
+
+      const guidanceFinalNote = {
+        id: "guidanceFinalNote",
+        answer: "",
+      };
+
+      answers.push(noteToGuidance, allChosen, guidanceFinalNote);
+      const jsonString = JSON.stringify(answers);
+      await axios
+        .post(
+          `${import.meta.env.VITE_URL}/graphql/`,
+          {
+            query: `mutation updateSurvey($email: String, $answers: JSONString, $grade: String) {
+              newSurvey(email: $email, answers: $answers, grade: $grade) {
+                  survey {
+                      id
+                      email
+                      answers
+                      status
+                      grade
+                  }
+              }
+          }`,
+            variables: {
+              email: email,
+              answers: jsonString,
+              grade: grade,
+            },
+          },
+          {
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${userStore.access_token}`,
+            },
+          }
+        )
+        .then((res) => {
+          const studentStore = useStudentStore()
+          const guidanceStore = useGuidanceStore()
+          if (userStore.userType === "student") {
+            studentStore.answeredSurvey[0] = res.data.data.newSurvey.survey;
+          } else if (userStore.userType === "guidance") {
+            const newStudentSurvey = {
+              node: res.data.data.newSurvey.survey,
+            };
+            guidanceStore.allAnsweredSurveys.edges.push(newStudentSurvey);
+          }
+        });
+    },
+```
+As mentioned in the Data Structures page, an answered survey object consists of `email`, `status`, `grade`, and `answers` fields. The `answers` field is an array where the actual answers to the survey us stored. Each question's answer is saved in its own individual object. When creating answeredSurvey objects, we want to first create answer objects for questions that are not actually part of the survey (ex/ the question on if the student wishes to leave their counselor a note). As seen above, we create three of such objects, one for the final preference question (rank all chosen classes), the note to guidance question, and the question for guidance counselors to leave a note for themselves. We give each of these objects a recognizable ID so we can easily find them in the array in the future. 
+
+After we gather all the necessary information to create a survey (student's email, grade level, and the answers array with the three freshly created answer objects mentioned above), the backend will create a new answered survey object for the student, which we then save in the frontend as well. 
+
+### setSurvey()
+This function is called whenever a survey is viewed. Its purpose is to set the survey store state with appropriate survey data to be referenced when displaying the survey to the user. 
+```javascript
+async setSurvey(email: string, grade: grade) {
+      const userStore = useUserStore();
+      const studentStore = useStudentStore();
+      const guidanceStore = useGuidanceStore()
+      this.loading = true;
+
+      if (userStore.userType === "student") {
+        if (studentStore.answeredSurvey[0] === undefined) {
+          await this.startSurvey(email, grade);
+        }
+
+        this.currentAnsweredSurvey = studentStore.answeredSurvey[0];
+        this.currentResponse = JSON.parse(
+          studentStore.answeredSurvey[0].answers
+        );
+
+        this.loading = false;
+      } else if (userStore.userType === "guidance") {
+        let survey = guidanceStore.allAnsweredSurveys.edges.filter(x => x.node.email === email && x.node.grade === grade)
+        let studentIndex = guidanceStore.allAnsweredSurveys.edges.indexOf(survey[0])
+
+        if (studentIndex < 0) {
+          await this.startSurvey(email, grade);
+          survey = guidanceStore.allAnsweredSurveys.edges.filter(x => x.node.email === email && x.node.grade === grade)
+          studentIndex = guidanceStore.allAnsweredSurveys.edges.indexOf(survey[0])
+          
+        }
+        this.currentAnsweredSurvey = guidanceStore.allAnsweredSurveys.edges[studentIndex].node;
+        this.currentResponse = JSON.parse(this.currentAnsweredSurvey.answers);
+
+        this.loading = false;
+      } 
+}
+``` 
+First, this survey checks if the student has started the survey yet. If not, then the startSurvey() function is called. As guidance and student data are different, the methods of finding if the student started their survey is also different. For students, simply check if the `answeredSurvey` field in the student store is empty. For guidance counselors, find the index of the student's survey in the `allAnsweredSurveys` array. If this returns -1, it means that the student's answered survey object does not exist. Once a answered survey object is created for the student, the function begins to set the survey store state up. 
+
+Survey answers are saved as a JSON string in the `answers` field of a answered survey object. We take this string and parse it into a JavaScript object. This object is saved to the `currentResponse` field to be edited when the user makes changes to the survey.
+
+### checkAnswers()
+This function checks if a survey is answered completely and ready for submission.
+```javascript
+async checkAnswers() {
+      const check: Array<string> = []
+      const userStore = useUserStore()
+
+      this.currentSurvey.question.forEach((x: surveyQuestion) => {
+        const answer: surveyStringAnswer| surveyAnswer | undefined = this.currentResponse.find(y => y.id === x.id)
+        if(x.questionType === 'GENERAL' || x.questionType === 'BOOLEAN') {
+          if(answer?.answer.trim()[0] === undefined) {
+            check.push(x.id)
+          } 
+        } else {
+          if(answer?.answer.courses.length === 0){
+            check.push(x.id)
+          }
+        }
+      })
+      this.missingAnswers = check
+      if(check.length === 0) {
+        if(userStore.userType === "student") {
+          await this.saveSurvey('COMPLETE', this.currentAnsweredSurvey.grade)
+        } else if(userStore.userType === "guidance") {
+          await this.saveSurvey('FINALIZED', this.currentAnsweredSurvey.grade)
+        }
+      } 
+},
+```
+When the user pressed submit, we have to check if the survey is actually ready for submission. This function checks over every answer object in the answered survey object. If there are any answers that are still empty string, this indicates that the question has not been answered. The question with an empty answer object will have its ID added to the `missingAnswers` array in the survey store. Survey pages will access this survey to notify the user of which questions they still have to answer.
+
+If there are no issues with blank answers, the survey goes through the submission process. 
