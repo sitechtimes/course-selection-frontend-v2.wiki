@@ -1,15 +1,15 @@
+This page goes over the functions and data that each store contains. For more information on the structure and fields of the data saved, view the page on data structures.
+
 * [User Store](#user-store)
    * [State](#state)
    * [Actions](#actions)
 * [Student Store](#student-store)
    * [State](#state-1)
-   * [Actions](#actions-1)
 * [Guidance Store](#guidance-store)
    * [State](#state-2)
-   * [Actions](#actions-2)
 * [Survey Store](#survey-store)
    * [State](#state-3)
-   * [Actions](#actions-3)
+   * [Actions](#actions-1)
 
 # User Store
 ## State
@@ -295,9 +295,9 @@ await axios
           });
 }
 ```
-Students receive data for their grade's survey, their answers (if they've already started the survey), and their own student information. The data is saved to their respective fields in the student store state. Afterwards, we check if the student's survey is still open for editting. Circumstances where it would not be open would be when the survey's due data has passed, or if the student's guidance counselor chooses to lock it.
+Students receive data for their grade's survey, their answers (if they've already started the survey), and their own student information. The data is saved to their respective fields in the student store state. Afterwards, we check if the student's survey is still open for editing. Circumstances where it would not be open would be when the survey's due data has passed, or if the student's guidance counselor chooses to lock it.
 
-We save the availablilty status of the survey in the survey store state under of the field of `open`. This field, as you will see in the section on the survey store, is a boolean: true for when the survey is opened, false for when is not. We check if the student's answered survey has a status of 'FINALIZED' (which means their guidance counselor has looked it over and deemed it final) and set `open` to false if it is. If it is not, we move on and check for if the due date as passed and set `open` accordingly. 
+We save the availability status of the survey in the survey store state under of the field of `open`. This field, as you will see in the section on the survey store, is a boolean: true for when the survey is opened, false for when is not. We check if the student's answered survey has a status of 'FINALIZED' (which means their guidance counselor has looked it over and deemed it final) and set `open` to false if it is. If it is not, we move on and check for if the due date as passed and set `open` accordingly. 
 
 ### changeMeeting()
 This function is used to call the backend to add or update a student's meeting with their guidance counselor. 
@@ -331,42 +331,9 @@ Simply pass in the student's email and a data time string for when the meeting s
 
 # Student Store
 ## State
-## Actions
 
 # Guidance Store
 ## State
-## Stores
-Each store has their own corresponding interface, which determines what shape the data saved there have to take.
-### User Store
-The user store's state takes the form of this interface:
-```typescript
-export interface user {
-    first_name: string
-    last_name: string
-    email: string
-    userType: account_type
-    isLoggedIn: boolean
-    access_token: string
-    refresh_token: string
-    loading: boolean
-}
-```
-
-Data saved in the userStore may look like this:
-```javascript
-state: (): user => ({
-    first_name: "John",
-    last_name: "Smith",
-    email: "johns123@hello.net",
-    userType: "student",
-    isLoggedIn: true,
-    access_token: "1h2e3l4l5o6t7h8e9r0e",
-    refresh_token: "1a2b2c3d3e34444",
-    loading: false,
-}),
-```
-
-### Guidance Store
 The guidance store takes the shape of this interface:
 ```typescript
 interface guidanceData {
@@ -377,11 +344,11 @@ interface guidanceData {
     user: userData
 }
 ```
+When a guidance counselor logs in, data on surveys, survey answers, and students are saved here in the guidance store. The `guidance` field has data for the guidance counselor's students, while `allStudents` hold data for all students, regardless of which guidance counselor they are assigned to. The names for the rest of the fields explain for what kind of data they hold.
 
-Data saved in the guidance store may look like this:
+You should note that guidance data is more nested (due to edges and nodes) than student data, specifically for fields `allAnsweredSurveys`, `allStudents`, and `allSurveys`. For instance, the `allAnsweredSurveys` field may look like this:
 ```javascript
-state: (): guidanceData => ({
-        allAnsweredSurveys: {edges: [
+allAnsweredSurveys: {edges: [
            {node: {
               email: "janesmith@hello.net",
               grade: "SOPHOMORE",
@@ -395,14 +362,7 @@ state: (): guidanceData => ({
               answers: "[{hello: 'i\'m also a JSON string}]",
            }, ...
         ]},
-        allStudents: {edges: []},
-        allSurveys: {edges: []},
-        guidance: {students: []},
-        user: {email: "", firstName: "", lastName: ""},
-}),
 ```
-
-## Actions
 
 # Survey Store
 ## State
