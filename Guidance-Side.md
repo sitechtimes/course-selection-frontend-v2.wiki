@@ -1,6 +1,3 @@
-* [Views](#views)
-* [Components](#components)
+# Statistics
 
-# Views
-
-# Components
+The analytics side of guidance uses the plugin vue-chartjs.
