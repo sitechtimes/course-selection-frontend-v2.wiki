@@ -18,11 +18,13 @@ This page lists out the general purposes for each component/view used in this pr
 - Login Components
    - `BaseLogin.vue`
       - google login button
+      - callback to userStore GoogleLogin function
 - Navbar Components
    - `MobileNav.vue`
       - nav bar for mobile
    - `NavBar.vue`
       - nav bar 
+      - displays different nav buttons depending on who's logged in and what page they're on (ex/ show save + exit button when editing survey)
 - Survey Page Components
    - Closed Survey
       - `closedFinalRank.vue`
