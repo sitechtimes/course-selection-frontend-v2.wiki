@@ -1,6 +1,24 @@
-* [Nav Bar](#nav-bar)
-* [Mobile Nav Bar](#mobile-nav-bar)
+- [Components](#components)
+- [Views](#views)
 
-# Nav Bar
+## Components 
+- Guidance Components
+   - AddFlag.vue
+   - CreateEvent.vue
+   - SearchBar.vue
+- Login Components
+- Navbar Components
+- Survey Page Components
 
-# Mobile Nav Bar
+
+## Views
+- Landing Page
+- Login
+- Guidance Home
+- Guidance Student-list
+- Guidance Calendar
+- Guidance Survey
+- Student Dashboard
+- Survey Page 
+- Review Survey
+- Closed Survey
