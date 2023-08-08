@@ -1,24 +1,65 @@
+This page lists out the general purposes for each component/view used in this project. It will briefly go over smaller components (ones with with simpler functionality). Major components and views are gone over in more detail in their own pages (survey page, guidance page, and student page). 
+
 - [Components](#components)
 - [Views](#views)
 
 ## Components 
 - Guidance Components
-   - AddFlag.vue
-   - CreateEvent.vue
-   - SearchBar.vue
+   - `AddFlag.vue`
+      - modal for guidance counselors to add new flags to students
+   - `CreateEvent.vue`
+      - modal for guidance counselors to add/update meeting times with students
+   - `SearchBar.vue`
+      - search bar for guidance table
+   - `SortButton.vue`
+      - sort students on guidance table
+   - `StudentTable.vue`
+      - display students for guidance counselors
 - Login Components
+   - `BaseLogin.vue`
+      - google login button
 - Navbar Components
+   - `MobileNav.vue`
+      - nav bar for mobile
+   - `NavBar.vue`
+      - nav bar 
 - Survey Page Components
-
+   - Closed Survey
+      - `closedFinalRank.vue`
+         - to display final preference ranking after survey is locked 
+      - `closedRank.vue`
+         - to display subject rankings after survey is locked 
+   - `ScrollPage.vue`
+      - buttons to scroll to top or bottom of page
+   - `SurveyBoolean.vue`
+      - to display a yes or no question
+   - `SurveyCheckbox.vue`
+      - to display subject specific questions where you pick which class you're interested in 
+   - `SurveyDraggable.vue`
+      - drag and drop for ranking classes (used in surveyCheckbox and for the final rankings)
+   - `SurveyGeneral.vue`
+      - to display input box questions
 
 ## Views
-- Landing Page
-- Login
-- Guidance Home
-- Guidance Student-list
-- Guidance Calendar
-- Guidance Survey
-- Student Dashboard
-- Survey Page 
-- Review Survey
-- Closed Survey
+- Landing Page - `LandingPage.vue`
+   - landing page + greeting message
+- Login Page - `LoginPage.vue`
+   - login page
+- Guidance Home - `GuidanceHome.vue`
+   - guidance home page + greeting message
+- Guidance Student List - `GuidanceStudentList.vue`
+   - where guidance counselors view their students (search bar and sort button included)
+- Guidance Calendar Page - `GuidanceCalendar.vue`
+   - where guidance counselors can view upcoming meetings and create or update new ones
+- Guidance Survey Page - `GuidanceSurvey.vue`
+   - where guidance counselors can edit a student's survey
+- Student Dashboard - `StudentDashboard.vue`
+   - student home page + greeting message + upcoming meetings + survey due date + survey status
+- Student Survey Page - `SurveyPage.vue`
+   - where students can edit their surveys (displays questions one at a time)
+- Student Review Survey Page - `ReviewSurvey.vue`
+   - review page before they submit (displays all questions)
+   - the page a student sees when coming back to edit a submitted survey
+- Student Closed Survey Page - `ClosedSurvey.vue`
+   - what the student sees once the survey is locked or the due date has passed
+   - cannot edit the survey, can only view
