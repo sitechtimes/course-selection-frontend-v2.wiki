@@ -3,6 +3,30 @@ This page lists out the general purposes for each component/view used in this pr
 - [Components](#components)
 - [Views](#views)
 
+## Views
+- Landing Page - `LandingPage.vue`
+   - landing page + greeting message
+- Login Page - `LoginPage.vue`
+   - login page
+- Guidance Home - `GuidanceHome.vue`
+   - guidance home page + greeting message
+- Guidance Student List - `GuidanceStudentList.vue`
+   - where guidance counselors view their students (search bar and sort button included)
+- Guidance Calendar Page - `GuidanceCalendar.vue`
+   - where guidance counselors can view upcoming meetings and create or update new ones
+- Guidance Survey Page - `GuidanceSurvey.vue`
+   - where guidance counselors can edit a student's survey
+- Student Dashboard - `StudentDashboard.vue`
+   - student home page + greeting message + upcoming meetings + survey due date + survey status
+- Student Survey Page - `SurveyPage.vue`
+   - where students can edit their surveys (displays questions one at a time)
+- Student Review Survey Page - `ReviewSurvey.vue`
+   - review page before they submit (displays all questions)
+   - the page a student sees when coming back to edit a submitted survey
+- Student Closed Survey Page - `ClosedSurvey.vue`
+   - what the student sees once the survey is locked or the due date has passed
+   - cannot edit the survey, can only view
+
 ## Components 
 - Guidance Components
    - `AddFlag.vue`
@@ -41,27 +65,3 @@ This page lists out the general purposes for each component/view used in this pr
       - drag and drop for ranking classes (used in surveyCheckbox and for the final rankings)
    - `SurveyGeneral.vue`
       - to display input box questions
-
-## Views
-- Landing Page - `LandingPage.vue`
-   - landing page + greeting message
-- Login Page - `LoginPage.vue`
-   - login page
-- Guidance Home - `GuidanceHome.vue`
-   - guidance home page + greeting message
-- Guidance Student List - `GuidanceStudentList.vue`
-   - where guidance counselors view their students (search bar and sort button included)
-- Guidance Calendar Page - `GuidanceCalendar.vue`
-   - where guidance counselors can view upcoming meetings and create or update new ones
-- Guidance Survey Page - `GuidanceSurvey.vue`
-   - where guidance counselors can edit a student's survey
-- Student Dashboard - `StudentDashboard.vue`
-   - student home page + greeting message + upcoming meetings + survey due date + survey status
-- Student Survey Page - `SurveyPage.vue`
-   - where students can edit their surveys (displays questions one at a time)
-- Student Review Survey Page - `ReviewSurvey.vue`
-   - review page before they submit (displays all questions)
-   - the page a student sees when coming back to edit a submitted survey
-- Student Closed Survey Page - `ClosedSurvey.vue`
-   - what the student sees once the survey is locked or the due date has passed
-   - cannot edit the survey, can only view
