@@ -7,6 +7,7 @@ This page goes over the main features of the project's guidance counselor end. T
    - Sort Button
    - View All Students Button
    - Pagination
+* Guidance Survey Page
 * Calendar
    - Calendar
    - Create Events Modal
