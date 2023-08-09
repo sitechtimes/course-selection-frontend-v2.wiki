@@ -152,23 +152,23 @@ If the selected class's rank is being increased (ex/ rank 6 to rank 2), any clas
 
 So essentially, when increasing a selected course's rank, any course with ranks > the old rank and <= the new rank will have their ranks lowered by one. 
 
-Here's an example: 
-We move AP Comp Sci from rank 6 to rank 2. (increase in rank)
-AP Comp Sci's rank is now 2.
-The OG rank 2 gets pushed down to rank 3.
-OG rank 3 gets pushed down a rank as well due to this...
-And it keeps going until the now vacant rank 6 (cuz AP Comp got promoted and left this lower ranking) is filled in with the OG rank 5. OG rank 5 now has a rank of 6. 
-The change of rankings stops here. Any courses after rank 6 and before rank 2 is not affected. 
+**Here's an example:**  
+* We move AP Comp Sci from rank 6 to rank 2. (increase in rank)  
+* AP Comp Sci's rank is now 2.  
+* The OG rank 2 gets pushed down to rank 3.  
+* OG rank 3 gets pushed down a rank as well due to this...  
+* And it keeps going until the now vacant rank 6 (cuz AP Comp got promoted and left this lower ranking) is filled in with the OG rank 5. OG rank 5 now has a rank of 6.    
+* The change of rankings stops here. Any courses after rank 6 and before rank 2 is not affected.   
 
 Decreasing the selected class's rank works similarly. When increasing a course's rank, any course with ranks < the old rank and >= the new rank will have their ranks increased by one (aka subtracting 1 from their OG ranks). 
 
-Here's an example:
-We move Adv CAD from rank 3 to 6. (decrease in rank)
-Adv CAD's rank is now 6.
-The OG rank 6 gets pushed up to rank 5.
-The OG rank 5 gets crowded out and gets pushed to rank 4...
-And it keeps going until the now vacant rank 3 (cuz Adv CAD got demoted and left this higher ranking) is filled in with the OG rank 4. OG rank 4 now has a rank of 3. 
-The change of rankings stops here. Any courses before rank 3 and after rank 6 is not affected. 
+**Here's an example:**  
+* We move Adv CAD from rank 3 to 6. (decrease in rank)  
+* Adv CAD's rank is now 6.  
+* The OG rank 6 gets pushed up to rank 5.  
+* The OG rank 5 gets crowded out and gets pushed to rank 4...  
+* And it keeps going until the now vacant rank 3 (cuz Adv CAD got demoted and left this higher ranking) is filled in with the OG rank 4. OG rank 4 now has a rank of 3.   
+* The change of rankings stops here. Any courses before rank 3 and after rank 6 is not affected.   
 
 ### closedFinalRank.vue
 This is to display the final rankings when surveys are closed. It simply lists out the rankings instead of drag and drop.
