@@ -135,14 +135,46 @@ When displaying checkbox questions, we need to pay attention the question's `sta
 
 How do we update the user's answers and set up rankings?
 
-When first adding a newly chosen course to the ranking list, we simply assign a rank that is at the bottom of the list.
+When adding a newly chosen course to the ranking list, we simply assign a rank that is at the bottom of the list. When removing a course, we first remove the course's rank object from the preferences array. Then, we order every course in the array from highest ranking (being 1) to lowest ranking and reassign ranks according to their index (0 index means rank 1, etc). 
 
-Rankings for each selected class can be changed in the SurveyDraggable component. 
+How students get to rearrange rankings is discussed in the SurveyDraggable section.
 
 ### SurveyDraggable.vue
+This component is used to display course rankings and allows students to edit this ranking. It can be found accompanying each checkbox question and also at the end of the survey for the final preference ranking. 
+
+This component has three props: `courses`, `index`, and `color`. `courses` is the array of rankings (aka the preference field of checkbox answers). `index` is the index of the displayed question in the survey object (this index will be needed later to save the updated ranks). `color` determines the color of the drag and drop components (green for guidance, blue for student).
+
+To display each course in the drag and drop, we first need to find out the number of courses there are first. We accomplish this by finding the length of the prop `courses`. We then create a div for the number of courses there are and assign each div to a number (for ex/ if there are 3 classes, create 3 divs with id 1, id 2, and id 3). Then, we simply go through the courses list and match up each ranked course to its corresponding div (rank 1's name is displayed in the div with id 1, etc etc). 
+
+When dragging and dropping, the way we find the original ranking and the new ranking for the selected classes is through these div's ids as well. Updating the selected course's ranking is simple: give it the new rank where it was dropped. If the ranked 3rd class was dropped on the div with id 1, give the class a rank of 1. As for the rest of the courses in the array, updating their ranks would be simple math:
+
+If the selected class's rank is being increased (ex/ rank 6 to rank 2), any class that has a ranking between the selected class's old and new ranks should have their ranks lowered by 1. When I say lower by 1, I really mean adding 1 to the rank because look: _lowering_ the rank from 3 to 4, is essentially adding 1 to 3, making it 4. The course that was originally ranked the selected class's new rank will also have its rank lowered by one. 
+
+So essentially, when increasing a selected course's rank, any course with ranks > the old rank and <= the new rank will have their ranks lowered by one. 
+
+Here's an example: 
+We move AP Comp Sci from rank 6 to rank 2. (increase in rank)
+AP Comp Sci's rank is now 2.
+The OG rank 2 gets pushed down to rank 3.
+OG rank 3 gets pushed down a rank as well due to this...
+And it keeps going until the now vacant rank 6 (cuz AP Comp got promoted and left this lower ranking) is filled in with the OG rank 5. OG rank 5 now has a rank of 6. 
+The change of rankings stops here. Any courses after rank 6 and before rank 2 is not affected. 
+
+Decreasing the selected class's rank works similarly. When increasing a course's rank, any course with ranks < the old rank and >= the new rank will have their ranks increased by one (aka subtracting 1 from their OG ranks). 
+
+Here's an example:
+We move Adv CAD from rank 3 to 6. (decrease in rank)
+Adv CAD's rank is now 6.
+The OG rank 6 gets pushed up to rank 5.
+The OG rank 5 gets crowded out and gets pushed to rank 4...
+And it keeps going until the now vacant rank 3 (cuz Adv CAD got demoted and left this higher ranking) is filled in with the OG rank 4. OG rank 4 now has a rank of 3. 
+The change of rankings stops here. Any courses before rank 3 and after rank 6 is not affected. 
 
 ### closedFinalRank.vue
+This is to display the final rankings when surveys are closed. It simply lists out the rankings instead of drag and drop.
 
 ### closedRank.vue
+This is to display course rankings when surveys are closed. It simply lists out the rankings instead of drag and drop.
 
 ### ScrollPage.vue
+This component allows the user to scroll to the top or bottom of the page. When the user is at the top of page, only the bottom button would appear. If the page is on the bottom, only the top button would appear. 
