@@ -60,5 +60,89 @@ if (index < 0) {
     );
 }
 ```
-// survey current response
+
+`SurveyGeneral.vue`
+```typescript
+let index: number = surveyStore.currentResponse.findIndex(
+  (x) => x.id == props.question?.id
+);
+
+if (index < 0) {
+    const questionAnswer = {
+      id: props.question.id,
+      question: props.question.question,
+      answer: "",
+    };
+    surveyStore.currentResponse.push(questionAnswer);
+
+    index = surveyStore.currentResponse.findIndex(
+      (x) => x.id == props.question?.id
+    );
+}
+```
+
+`SurveyCheckbox.vue`
+```typescript
+let index: number = surveyStore.currentResponse.findIndex((x) => x.id == props.question?.id); 
+
+if (index < 0) {
+  const questionAnswer = {
+    id: props.question?.id,
+    question: props.question?.question,
+    answer: {
+      courses: [], 
+      preference: []
+    },
+  };
+  surveyStore.currentResponse.push(questionAnswer);
+
+  index = surveyStore.currentResponse.findIndex(
+    (x) => x.id == props.question?.id
+  );
+}
+```
+Essentially, for each question, we check if its corresponding answer object exists. If it doesn't, then we create one and save it to surveyStore's `currentResponse` field (refresher, this is where we save the student's new survey answers). As you may have noticed, the answers to checkbox questions are different than the answers to general and boolean questions. General and boolean questions have their answers saved as a string, while checkbox answers are saved in an object. 
+
+And that's how answer objects are created. Any time a student encounters a question they haven't seen before, it'll create a new answer object. By creating answer objects this way, we can accommodate for any new survey questions.
+
+The way we detect when the user changes their answers is through v-model. V-model makes it easy for us to update the students answer, as it automatically updates the answers to whatever the student write (and also allowing us to easily display answers too). We v-model to the question's corresponding answer object in the surveyStore's `currentResponse` field. When the student is ready to save or submit, we just call the surveyStore's function for that.
+
 ## Components
+### SurveyGeneral.vue
+Questions with the `questionType` of 'GENERAL' is displayed using this component.
+
+This component is used to display input text box questions. It has two props: `question` and `isDisabled`. `question` contains data on the question to be displayed and `isDisabled` is to tell the component whether or not we should disable the input box (when survey is locked). 
+
+### SurveyBoolean.vue
+Questions with the `questionType` of 'BOOLEAN' is displayed using this component. 
+
+This component is used to display yes or no questions. It has two props: `question` and `isDisabled`. `question` contains data on the question to be displayed and `isDisabled` is to tell the component whether or not we should disable the input box (when survey is locked). 
+
+When displaying boolean questions, we also pay attention to two more fields on the question object: `status` and `className`. As you know, many boolean questions are for the student's interest in a certain class. We want these classes to appear in the final preference ranking and we do so with the help of these two fields. As a refresher for the Data Structures page, the question's `status` can either be 'STANDARD', 'CLASS', or 'OPTIONAL'. For boolean questions, we only care for if the question is a 'CLASS' or 'STANDARD' status. 
+
+If the boolean question has a `STANDARD` status, we don't need to take any farther action.
+
+If the question has a 'CLASS' status, this means that the question refers to a class. The class that the question refers to is named in the `className` field. When the user answers yes to these questions, we take the class name in the `className` field and append it to the final ranking list. Note that the `className` field should only be filled in when the question status is `CLASS`. 
+
+The blob of code at the bottom of the file (in the watcher) is used to add or remove the class from the final rankings. More on the ranking process will be explained in the SurveyCheckbox section. 
+
+### SurveyCheckbox.vue
+Questions with a `questionType` that is not 'GENERAL' or 'BOOLEAN' (meaning it has a subject question type) is displayed using this component. 
+
+This component is used to display questions where the student gets to pick which classes they are interested in. Each of these questions are subject specific. It has two props: `question`, `choices`, and `color`. `question` contains data on the question to be displayed, `choices` is an array of the class choices for the question (filtered by the question type from the `coursedAvailable` field), and `color` is to determine the color of the drag and drop component (blue for student, green for guidance).
+
+When displaying checkbox questions, we need to pay attention the question's `status` field. If the question has a status of `OPTIONAL`, this means the student should be given the choice to not choose any courses form the list (ex/ for tech class questions). For optional checkbox questions, we add an extra option of 'Not Interested'. When this button is chosen, we call the function `toggleInterest`. If the user chose that they are not interested, then we remove any classes they previously chosen (and remove them from rankings too, of course). We also disable the options for courses. If the user unchecks the not interested button (indicating they are interested in take the classes), then we simply remove the disable field on the other options and allow the question to function as it normally would.
+
+How do we update the user's answers and set up rankings?
+
+When first adding a newly chosen course to the ranking list, we simply assign a rank that is at the bottom of the list. Each chosen course has its own ranking object, which includes a field for its rank, the course name, course code, and course subject. 
+
+Rankings for each selected class can be changed in the SurveyDraggable component.
+
+### SurveyDraggable.vue
+
+### closedFinalRank.vue
+
+### closedRank.vue
+
+### ScrollPage.vue
