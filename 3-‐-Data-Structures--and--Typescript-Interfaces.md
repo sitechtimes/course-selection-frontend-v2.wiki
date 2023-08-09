@@ -236,7 +236,7 @@ interface studentData {
     meeting: string | null
 }
 ```
-The `coursesAvailable`, `coursesRequired`, and `coursesTaken` fields are arrays of course objects. The `grade` field indicates the student's grade level and is limited to 'FRESHMAN', 'SOPHOMORE', 'JUNIOR', and 'SENIOR'. The `homeroom` field only includes the first 2 digits of the student's homeroom and can be treated as their graduating year. The `meeting` field is saved as a date time string. 
+The `coursesAvailable`, `coursesRequired`, and `coursesTaken` fields are arrays of course objects. The `coursesAvailable` field holds the array of classes the student is qualified to take. The `grade` field indicates the student's grade level and is limited to 'FRESHMAN', 'SOPHOMORE', 'JUNIOR', and 'SENIOR'. The `homeroom` field only includes the first 2 digits of the student's homeroom and can be treated as their graduating year. The `meeting` field is saved as a date time string. 
 
 Student data that guidance counselors get has slightly more data:
 ```typescript
