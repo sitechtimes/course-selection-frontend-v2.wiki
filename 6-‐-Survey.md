@@ -33,7 +33,7 @@ const noteToGuidance = {
 const guidanceFinalNote = {
     id: "guidanceFinalNote",
     answer: "",
-}; // guidance note to themshelves
+}; // guidance note to themselves
 ```
 We create these beforehand because these "answers" correspond to parts of the survey that isn't exactly a question in the survey. For instance, the actual survey does not include a question asking the student if they would like to leave a note for their guidance counselor. The first object created above is used to store answers for the final preference ranking, which is also not a question in a survey object (although an important section). For these extraneous questions, we have to manually create the answer objects.
 
