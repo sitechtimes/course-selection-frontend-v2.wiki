@@ -135,9 +135,9 @@ When displaying checkbox questions, we need to pay attention the question's `sta
 
 How do we update the user's answers and set up rankings?
 
-When first adding a newly chosen course to the ranking list, we simply assign a rank that is at the bottom of the list. Each chosen course has its own ranking object, which includes a field for its rank, the course name, course code, and course subject. 
+When first adding a newly chosen course to the ranking list, we simply assign a rank that is at the bottom of the list.
 
-Rankings for each selected class can be changed in the SurveyDraggable component.
+Rankings for each selected class can be changed in the SurveyDraggable component. 
 
 ### SurveyDraggable.vue
 
