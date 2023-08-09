@@ -4,7 +4,7 @@ This page goes over how surveys are displayed, how answer survey objects (where 
 * [Components](#components)
 
 ## Survey Breakdown
-### Questions and Answers
+### Matching Questions to Answers
 To properly display a survey, we need two things: the survey questions and the student's answers. 
 
 As stated in the Data Structures page, the array of survey questions are stored in the `question` field of a survey object. Each question itself is an object, with the fields of `id`, `question`, `questionType`, `status`, and `className`. Answers, on the other hand, are stored in the `answers` field of an answered survey object. Each answer is also its own object, with the fields of `id`, `answer`, and sometimes `question`.
