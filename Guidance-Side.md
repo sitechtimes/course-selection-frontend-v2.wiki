@@ -51,7 +51,7 @@ const newStudents = computed(() => {
 ```   
 
 And a watcher to change what data the `currentlyViewing` field holds.
-```
+```typescript
 watch(
   () => viewAll.value,
   (newResponse) => {
@@ -62,7 +62,7 @@ watch(
       guidanceStore.currentlyViewing = guidanceStore.guidance.students;
     }
 
-    updatePage(1);
+    updatePage(1); // reset to page when toggling view all button
   }
 );
 ```
@@ -86,7 +86,7 @@ Note that pageNumber is the max number of pages (found by dividing the total num
 The number of the students per page can be easily change by changing the pageCapacity variable.
 
 ## Guidance Survey Page
-
+When a guidance counselor picks a student on the student table, the survey store is set up (setting up happens in the student table component). Then, it redirects to the survey page. The route will include the student's email without the @nycstudents.net part. We set the variable `viewedStudent` to the student we're currently viewing through the use of their email in the route name. This page works just like the review survey page for students. For detailed information on how survey pages work, view the wiki page on surveys. 
 
 ## Calendar
 Coming soon :)
