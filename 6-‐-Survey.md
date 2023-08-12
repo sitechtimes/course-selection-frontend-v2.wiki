@@ -1,7 +1,17 @@
 This page goes over how surveys are displayed, how answer survey objects (where students' answers are saved) are created, and how survey answers are saved. It will also go over the components making up a survey.
 
 * [How Surveys Work](#survey-breakdown)
+   - [Matching Questions to Answers](#matching-questions-to-answers)
+   - [Answers: Creating and Saving](#answers-creating-and-saving)
+   - [Exit Reminder](#exit-reminder)
 * [Components](#components)
+   - [General Question Component](#surveygeneralvue)
+   - [Boolean Question Component](#surveybooleanvue)
+   - [Checkbox Question Component](#surveycheckboxvue)
+   - [Drag and Drop Component](#surveydraggablevue)
+   - [Closed Final Rank Component](#closedfinalrankvue)
+   - [Closed Rank Component](#closedrankvue)
+   - [Page Scroll Component](#scrollpagevue)
 
 ## Survey Breakdown
 ### Matching Questions to Answers
