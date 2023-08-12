@@ -117,6 +117,11 @@ And that's how answer objects are created. Any time a student encounters a quest
 
 The way we detect when the user changes their answers is through v-model. V-model makes it easy for us to update the students answer, as it automatically updates the answers to whatever the student write (and also allowing us to easily display answers too). We v-model to the question's corresponding answer object in the surveyStore's `currentResponse` field. When the student is ready to save or submit, we just call the surveyStore's function for that.
 
+### Exit Reminder
+As you might have noticed, when trying to exit the survey without saving, the page asks you for confirmation to leave the page. On each survey page, we have implemented this. We use a watcher to detect changes to the survey answer. When the answer changes, we add an event listener for beforeunload.  This essentially looks for when the user exits the tab or tries to refresh, and when the user does attempt to do this, it will warn them. 
+
+However, this doesn't route changes or navigating to previous pages. That's why we also use onBeforeRouteLeave. When the user attempts to leave the route, we ask them for confirmation. 
+
 ## Components
 ### SurveyGeneral.vue
 Questions with the `questionType` of 'GENERAL' is displayed using this component.
