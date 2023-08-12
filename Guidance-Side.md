@@ -88,6 +88,7 @@ The number of the students per page can be easily change by changing the pageCap
 ## Guidance Survey Page
 When a guidance counselor picks a student on the student table, the survey store is set up (setting up happens in the student table component). Then, it redirects to the survey page. The route will include the student's email without the @nycstudents.net part. We set the variable `viewedStudent` to the student we're currently viewing through the use of their email in the route name. This page works just like the review survey page for students. For detailed information on how survey pages work, view the wiki page on surveys. 
 
+As you might have noticed, here are are guards against the guidance counselor exiting without saving.
 ## Calendar
 Coming soon :)
 ### Calendar Component
