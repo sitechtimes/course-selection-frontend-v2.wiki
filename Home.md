@@ -12,7 +12,7 @@ npm install
 ```
 
 Create a .env.development file and paste the following into the file. This is the hosted backend used for development. 
-   - `VITE_URL=http://52.179.208.74:8000`
+   - `VITE_URL=https://6l69q9n6-8000.use.devtunnels.ms/
 
 To run the project for development:
 ```bash
