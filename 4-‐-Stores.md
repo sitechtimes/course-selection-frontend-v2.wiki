@@ -1,5 +1,7 @@
 This page goes over the functions and data that each store contains. For more information on the structure and fields of the data saved, view the page on data structures.
 
+**Options syntax should be used for writing stores, as setup does not support the $reset method**
+
 * [User Store](#user-store)
    * [State](#state)
    * [Actions](#actions)
