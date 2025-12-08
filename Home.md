@@ -25,33 +25,43 @@ To build the project for production:
 npm run build
 ```
 
-# Dependencies 
+# Direct dependencies
 
-- axios - ^1.3.4
+@tailwindcss/vite — ^4.1.14
 
-- dateformat - ^5.0.3
+@vuepic/vue-datepicker — ^12.0.5
 
-- gsap - ^3.11.4
+gsap — ^3.12.7
 
-- pinia - ^2.0.30
+pinia — ^3.0.2
 
-- pinia-plugin-persistedstate - ^3.1.0
+pinia-plugin-persistedstate — ^4.5.0
 
-- tailwind - ^4.0.0
+vue — ^3.5.13
 
-- vue - ^3.2.45
+vue-chartjs — ^5.3.2
 
-- vue-draggable-next - ^2.1.1
+vue-router — ^4.5.0
 
-- vue-router  - ^4.1.6
+vuedraggable — ^2.24.3
 
-- vue3-google-login - ^2.0.14
+# Dev dependencies
 
-- vuedraggable - ^4.1.0
+@tailwindcss/forms — ^0.5.10
 
-- chart.js: ^4.3.2
+@vitejs/plugin-vue — ^5.2.3
 
-- vue-chartjs: ^5.2.0
+autoprefixer — ^10.4.21
+
+postcss — ^8.5.6
+
+tailwindcss — ^4.1.14
+
+typescript — ^5.8.3
+
+vite — ^6.2.6
+
+vue-tsc — ^2.2.8
 
 # Storyboard
 The planning and designing of this project can be viewed [here](https://www.figma.com/file/NlJKz8GkwdqC38cF2qHDJt/Course-selector?type=design&node-id=5%3A23&mode=design&t=vaFDAq17jEQfY510-1) on Figma.
