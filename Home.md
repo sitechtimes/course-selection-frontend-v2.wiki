@@ -1,67 +1,68 @@
-Welcome to the course-selection-frontend-v2 wiki! This project runs on Vue 3, Vite, and Typescript. It uses [Pinia](https://pinia.vuejs.org/) for state management (stores) and [Tailwind](https://tailwindcss.com/) for styling.
+# Course Selection Frontend v2 Wiki
 
-* [Getting Started](#getting-started)
-* [Dependencies](#dependencies)
-* [Storyboard](#storyboard)
+This wiki documents the current `course-selection-frontend-v2` implementation.
 
-# Getting Started
+## Quick start
 
-Install the projects dependencies:
+Install dependencies:
+
 ```bash
 npm install
 ```
 
-Create a .env.development file and paste the following into the file. This is the hosted backend used for development. 
-   - VITE_URL=http://localhost:8000/ 
+Set local environment in `.env.development` (repo root):
 
+```env
+VITE_URL=http://localhost:8000/
+```
 
-To run the project for development:
+Run locally:
+
 ```bash
 npm run dev
 ```
 
-To build the project for production:
+Build:
+
 ```bash
 npm run build
 ```
 
-# Direct dependencies
+## Recommended (v2) pages
 
-@tailwindcss/vite — ^4.1.14
+- [Router (v2)](Router-v2)
+- [Data Structures and TypeScript Interfaces (v2)](Data-Structures-v2)
+- [Stores (v2)](Stores-v2)
+- [Views and Components (v2)](Views-and-Components-v2)
+- [Survey (v2)](Survey-v2)
+- [Student Side (v2)](Student-Side-v2)
+- [Guidance Side (v2)](Guidance-Side-v2)
+- [API Endpoints](API-Endpoints)
 
-@vuepic/vue-datepicker — ^12.0.5
+## Direct dependencies
 
-gsap — ^3.12.7
+- `@tailwindcss/vite`
+- `@vuepic/vue-datepicker`
+- `gsap`
+- `pinia`
+- `pinia-plugin-persistedstate`
+- `vue`
+- `vue-chartjs`
+- `vue-router`
+- `vuedraggable`
 
-pinia — ^3.0.2
+## Dev dependencies
 
-pinia-plugin-persistedstate — ^4.5.0
+- `@tailwindcss/forms`
+- `@vitejs/plugin-vue`
+- `autoprefixer`
+- `postcss`
+- `tailwindcss`
+- `typescript`
+- `vite`
+- `vue-tsc`
 
-vue — ^3.5.13
+## Storyboard / design
 
-vue-chartjs — ^5.3.2
-
-vue-router — ^4.5.0
-
-vuedraggable — ^2.24.3
-
-# Dev dependencies
-
-@tailwindcss/forms — ^0.5.10
-
-@vitejs/plugin-vue — ^5.2.3
-
-autoprefixer — ^10.4.21
-
-postcss — ^8.5.6
-
-tailwindcss — ^4.1.14
-
-typescript — ^5.8.3
-
-vite — ^6.2.6
-
-vue-tsc — ^2.2.8
-
-# Storyboard
-The planning and designing of this project can be viewed [here](https://www.figma.com/file/NlJKz8GkwdqC38cF2qHDJt/Course-selector?type=design&node-id=5%3A23&mode=design&t=vaFDAq17jEQfY510-1) on Figma.
+- Figma (original planning/design):
+  - https://www.figma.com/file/NlJKz8GkwdqC38cF2qHDJt/Course-selector?type=design&node-id=5%3A23&mode=design&t=vaFDAq17jEQfY510-1
