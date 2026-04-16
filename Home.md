@@ -27,18 +27,6 @@ Build:
 ```bash
 npm run build
 ```
-
-## Recommended (v2) pages
-
-- [Router (v2)](Router-v2)
-- [Data Structures and TypeScript Interfaces (v2)](Data-Structures-v2)
-- [Stores (v2)](Stores-v2)
-- [Views and Components (v2)](Views-and-Components-v2)
-- [Survey (v2)](Survey-v2)
-- [Student Side (v2)](Student-Side-v2)
-- [Guidance Side (v2)](Guidance-Side-v2)
-- [API Endpoints](API-Endpoints)
-
 ## Direct dependencies
 
 - `@tailwindcss/vite`
