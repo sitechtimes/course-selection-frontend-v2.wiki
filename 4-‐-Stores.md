@@ -1,614 +1,615 @@
-This page goes over the functions and data that each store contains. For more information on the structure and fields of the data saved, view the page on data structures.
+# Stores
 
-**Options syntax should be used for writing stores, as setup does not support the $reset method**
+This page goes over the functions and data that each store contains. For more information on the structure and fields of the data saved, view the page on [data structures](./Data-Structures-v2.md).
+
+**Note:** This project uses **Pinia setup-style stores**. The `$reset()` behavior is implemented explicitly in each store.
 
 * [User Store](#user-store)
-   * [State](#state)
-   * [Actions](#actions)
-* [Student Store](#student-store)
-   * [State](#state-1)
-* [Guidance Store](#guidance-store)
-   * [State](#state-2)
+  * [State](#state)
+  * [Actions](#actions)
 * [Survey Store](#survey-store)
-   * [State](#state-3)
-   * [Actions](#actions-1)
+  * [State](#state-1)
+  * [Actions](#actions-1)
 
 # User Store
+
+File: `src/stores/user.ts`
+
+The user store handles session bootstrap, authentication lifecycle, user profile and role state, guidance-specific datasets (students, meetings, statistics), and shared utilities like fetch helpers and popup notifications.
+
 ## State
-The user store's state takes the shape of the following typescript interface:
+
+The user store's state contains the following fields:
+
 ```typescript
-interface user {
-    first_name: string
-    last_name: string
-    email: string
-    userType: account_type
-    isLoggedIn: boolean
-    access_token: string
-    refresh_token: string
-    loading: boolean
+interface UserStoreState {
+  loading: boolean
+  profileID: number
+  initComplete: boolean
+  isAuth: boolean
+  firstName: string
+  lastName: string
+  email: string
+  isGuidance: boolean
+  student: Student
+  courseList: Course[]
+  students: number[]                // Only the guidance counselor's students
+  allStudents: GuidanceStudent[]     // All students in the system
+  meetings: Meeting[]
+  meetingsFetched: boolean
+  popup: {
+    error: boolean
+    message: string
+    update: boolean
+  }
 }
 ```
-The user's first name, last name, email, and such data are filled in upon logging in. For more information on the data-fetching calls, view the user store's actions in the next section.
 
-The user store contains basic information on users. Data that is more user-type specific (guidance or student) is saved in either the student store or guidance store. Besides the user info fields, the loading field is used to indicate when calls are started and finished.
+**Field Descriptions:**
+
+- **`loading`**: Indicates when async operations (fetch calls) are in progress.
+- **`profileID`**: Unique identifier for the currently logged-in user.
+- **`initComplete`**: Tracks whether the store has completed its initial bootstrap.
+- **`isAuth`**: Boolean flag indicating whether the user is authenticated.
+- **`firstName`, `lastName`, `email`**: User profile information populated at login.
+- **`isGuidance`**: Boolean distinguishing between guidance counselor (`true`) and student (`false`) roles.
+- **`student`**: Populated for student users; contains their profile, courses, and meeting info. For guidance users, this remains empty.
+- **`courseList`**: List of available courses (primarily for guidance context).
+- **`students`**: Array of student IDs assigned to the guidance counselor (guidance-only).
+- **`allStudents`**: Complete list of all students in the system with full profile data (guidance-only).
+- **`meetings`**: Array of `Meeting` objects for guidance counselors to manage student appointments.
+- **`meetingsFetched`**: Flag to prevent redundant meeting data fetches.
+- **`popup`**: Reactive notification object for displaying success/error messages to the user.
 
 ## Actions
-The user store contains all functions that call for user data. 
 
-When the user first logs in through Google OAuth, the user store's `GoogleLogin` function is called.
-###  GoogleLogin()
-```javascript
-async GoogleLogin(res: any) {
-      this.loading = true;
+### Authentication Actions
 
-      await axios
-        .post(`${import.meta.env.VITE_URL}/social-login/google/`, {
-          access_token: res.access_token,
-        })
-        .then((response) => {
-          this.access_token = response.data.access_token;
-          this.refresh_token = response.data.refresh_token;
-          this.email = response.data.user.email;
-          this.first_name = response.data.user.first_name;
-          this.last_name = response.data.user.last_name;
-          this.isLoggedIn = true;
-          console.log(this.first_name);
-          this.getUserType();
-        });
-    },
-```
-This function fetches the user's basic information, which is then saved into the respective fields of the user store's state. The next function, `getUserType` is then fired off. 
+#### `init()`
 
-### getUserType()
-```javascript
-async getUserType() {
-      await axios
-        .post(
-          `${import.meta.env.VITE_URL}/graphql/`,
-          {
-            query: `query{
-                            user{
-                                isGuidance
-                                isStudent
-                            }
-                        }`,
-          },
-          {
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${this.access_token}`,
-            },
-          }
-        )
-        .then((res3: any) => {
-          if (res3.data.data.user.isGuidance) {
-            this.userType = "guidance";
-          } else {
-            this.userType = "student";
-          }
-          this.init(this.userType);
-        });
-    }
-```
-As its name states, this function gets the user's user type: either guidance or student. Once the user store's state is updated with this user type, the next function, `init`, is called with the user type passed in as an argument.
+Called automatically by the router guard on app startup. Fetches the user's session data from the `/init/` endpoint.
 
-### init()
-The `init` function is a big one. When called, it fetched the rest of the user's data depending on their user type. Students and guidance counselors do not get the same amount of data, so the first step of this function is to check for the user type.
+**Behavior:**
 
-If the logged in user is a guidance counselor: 
-```javascript
-await axios
-.post(
-  `${import.meta.env.VITE_URL}/graphql/`,
-  {
-    query: `query{
-                  user{
-                      firstName
-                      lastName
-                      email
-                  }
-                  guidance{
-                      students{
-                          user{
-                              firstName
-                              lastName
-                              email
-                          }
-                          homeroom
-                          flag
-                          grade
-                          coursesTaken{
-                              courseCode
-                          }
-                          coursesRequired{
-                              courseCode
-                          }
-                          coursesAvailable{
-                              courseCode
-                              subject
-                              name
-                          }
-                          meeting
-                      }
-                  }
-                  allSurveys {
-                      edges{
-                          node{
-                              grade
-                              question{
-                                  question
-                                  questionType
-                                  id
-                                  status
-                                  className
-                              }
-                              dueDate
-                          }
-                      }
-                  }
-                  allAnsweredSurveys {
-                      edges{
-                          node{
-                              email
-                              answers
-                              status
-                              grade
-                          }
-                      }
-                  }
-                  allStudents {
-                    edges{
-                      node{
-                        user{
-                          firstName
-                          lastName
-                          email
-                        }
-                        homeroom
-                        flag
-                        grade
-                        coursesTaken{
-                          courseCode
-                        }
-                        coursesRequired{
-                          courseCode
-                        }
-                        coursesAvailable{
-                          courseCode
-                          subject
-                          name
-                        }
-                        meeting
-                      }
-                    }
-                  }                       
+- Sets `initComplete` to `true`
+- If response is not OK or returns 204 (no session), returns early without populating auth state
+- On successful response:
+  - Populates `profileID`, `firstName`, `lastName`, `email`, and `isGuidance`
+  - For guidance users: calls `getStudents()` to fetch assigned students
+  - For student users: populates the `student` field and checks if survey is finalized
+  - Sets `isAuth` to `true`
 
-          }`,
-  },
-  {
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${this.access_token}`,
-    },
+```typescript
+async function init() {
+  const res = await fetchData("init/")
+  initComplete.value = true
+  if (!res.ok || res.status === 204) return
+  const data = await res.json()
+  profileID.value = data.id
+  firstName.value = data.firstName[0].toUpperCase() + data.firstName.slice(1).toLowerCase()
+  lastName.value = data.lastName[0].toUpperCase() + data.lastName.slice(1).toLowerCase()
+  email.value = data.email
+  isGuidance.value = data.isGuidance
+  if (isGuidance.value) {
+    students.value = data.profile
+    await getStudents()
+  } else {
+    student.value = data.profile
+    if (student.value.status === "Finalized") surveyStore.open = false
   }
-)
-.then((res) => {
-  const guidanceStore = useGuidanceStore()
-  guidanceStore.allAnsweredSurveys = res.data.data.allAnsweredSurveys
-  guidanceStore.allStudents = res.data.data.allStudents
-  guidanceStore.allSurveys = res.data.data.allSurveys
-  guidanceStore.guidance = res.data.data.guidance
-  guidanceStore.user = res.data.data.user
-
-  this.loading = false;
-});
-```
-Guidance counselors receive data for all student's information, all year's surveys and every student's answers. This data is saved to their respective fields in the guidance store state. 
-
-And, if the user is a student, the following is called:
-```javascript
-await axios
-          .post(
-            `${import.meta.env.VITE_URL}/graphql/`,
-            {
-              query: `query{
-                        user{
-                            firstName
-                            lastName
-                            email
-                        }
-                        student{
-                            homeroom
-                            grade
-                            coursesTaken{
-                                courseCode
-                            }
-                            coursesRequired{
-                                courseCode
-                            }
-                            coursesAvailable{
-                                courseCode
-                                subject
-                                name
-                            }
-                            meeting
-                        }
-                        survey{
-                            grade
-                            question{
-                                question
-                                questionType
-                                id
-                                status
-                                className
-                            }
-                            dueDate
-                        }
-                        answeredSurvey{
-                            email
-                            answers
-                            status
-                            grade
-                        }
-                        
-                        }`,
-            },
-            {
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${this.access_token}`,
-              },
-            }
-          )
-          .then((res: any) => {
-            const studentStore = useStudentStore()
-            studentStore.answeredSurvey = res.data.data.answeredSurvey
-            studentStore.student = res.data.data.student
-            studentStore.survey = res.data.data.survey
-            studentStore.user = res.data.data.user
-
-            const surveyStore = useSurveyStore() 
-            const router = useRouter()
-
-            if(studentStore.student.homeroom === "") {
-              console.log("profile not updated")
-            } else {
-              const currentDate = new Date()
-              const closeTime = studentStore.survey.dueDate.substring(0,10).split("-")
-
-              if(studentStore.answeredSurvey.length !== 0 && studentStore.answeredSurvey[0].status === 'FINALIZED'){
-                  surveyStore.open = false
-              }
-              
-              if (Number(closeTime[0]) < currentDate.getFullYear()) {
-                surveyStore.open = false
-              } else if (Number(closeTime[0]) === currentDate.getFullYear()) {
-                if (Number(closeTime[1]) < currentDate.getMonth() + 1) { // Get month starts at 0, not 1
-                  surveyStore.open = false
-                } else if (Number(closeTime[1]) === currentDate.getMonth() + 1) {
-                  if (Number(closeTime[2]) < currentDate.getDate()) {
-                    surveyStore.open = false
-                  }
-                }
-              }
-              surveyStore.currentSurvey = studentStore.survey
-              }
-              this.loading = false;              
-          });
+  isAuth.value = true
 }
 ```
-Students receive data for their grade's survey, their answers (if they've already started the survey), and their own student information. The data is saved to their respective fields in the student store state. Afterwards, we check if the student's survey is still open for editing. Circumstances where it would not be open would be when the survey's due data has passed, or if the student's guidance counselor chooses to lock it.
 
-We save the availability status of the survey in the survey store state under of the field of `open`. This field, as you will see in the section on the survey store, is a boolean: true for when the survey is opened, false for when is not. We check if the student's answered survey has a status of 'FINALIZED' (which means their guidance counselor has looked it over and deemed it final) and set `open` to false if it is. If it is not, we move on and check for if the due date as passed and set `open` accordingly. 
+#### `login(username: string, password: string)`
 
-### changeMeeting()
-This function is used to call the backend to add or update a student's meeting with their guidance counselor. 
-```javascript
-async changeMeeting(email: string, newTime: string) {
-      await axios
-        .post(
-          `${import.meta.env.VITE_URL}/graphql/`,
-          {
-            query: `mutation {
-                            updateMeeting(email: "${email}", meeting:"${newTime}") {
-                                student{
-                                    meeting
-                                }
-                            }
-                        }`,
-          },
-          {
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${this.access_token}`,
-            },
-          }
-        )
-        .then((res) => {
-          console.log("meeting changed");
-        });
-    },
-```
-Simply pass in the student's email and a data time string for when the meeting should occur. The meeting time and date will then be saved to the student's profile.
+Authenticates the user via username and password. Called from the login form.
 
-# Student Store
-## State
-The student store takes the shape of the following interface:
+**Behavior:**
+
+- Validates that both username and password are provided
+- Sends credentials to `/auth/login/` endpoint (username is normalized to lowercase, stripping domain if present)
+- On success:
+  - Populates user profile fields (`profileID`, `firstName`, `lastName`, `email`, `isGuidance`)
+  - For guidance users: calls `getStudents()`
+  - For students: sets the `student` profile and determines survey availability based on status
+  - Sets `isAuth` to `true` and redirects to the appropriate dashboard
+- On error: displays the error message via popup
+
+#### `logout()`
+
+Clears all user state and redirects to home page.
+
+**Behavior:**
+
+- Calls `/auth/logout/` endpoint with POST method
+- Resets both the user store (`$reset()`) and survey store (`surveyStore.$reset()`)
+- Displays success notification
+- Redirects to `/` (home page)
+
+#### `resetPassword(email: string)`
+
+Initiates password reset flow by sending a reset email.
+
+**Behavior:**
+
+- Validates email is not empty
+- POSTs to `/auth/password/reset/` with the email address
+- On success: displays confirmation message
+- On error: displays error message from backend
+
+#### `resetPasswordConfirm(new_password1: string, new_password2: string, token: string, uid: string)`
+
+Completes password reset using token from email link.
+
+**Behavior:**
+
+- Validates passwords match and are not empty
+- Validates token and uid are present
+- POSTs to `/auth/password/reset/confirm/` with new passwords and reset token
+- Handles edge cases like "token already used" or validation errors
+- Returns boolean indicating success/failure for router navigation
+
+### Guidance Data Actions
+
+#### `getStudents()`
+
+Fetches all students assigned to the guidance counselor and populates the `allStudents` field.
+
 ```typescript
-interface studentUser {
-    answeredSurvey: answeredSurvey[]
-    student: studentData
-    survey: survey
-    user: userData
+async function getStudents() {
+  const res = await fetchData("guidance/profiles/")
+  const data = await res.json()
+  allStudents.value = data
 }
 ```
 
-# Guidance Store
-## State
-The guidance store takes the shape of this interface:
+#### `getCourses()`
+
+Fetches the list of all courses available in the system.
+
 ```typescript
-interface guidanceData {
-    allAnsweredSurveys: allAnsweredSurveys
-    allStudents: allStudents
-    allSurveys: allSurveys
-    guidance: guidanceStudentData
-    user: userData
+async function getCourses() {
+  const res = await fetchData("course/")
+  const data = await res.json()
+  if (!res.ok) throw new Error("Failed to fetch courses")
+  return data
 }
 ```
-When a guidance counselor logs in, data on surveys, survey answers, and students are saved here in the guidance store. The `guidance` field has data for the guidance counselor's students, while `allStudents` hold data for all students, regardless of which guidance counselor they are assigned to. The names for the rest of the fields explain for what kind of data they hold.
 
-You should note that guidance data is more nested (due to edges and nodes) than student data, specifically for fields `allAnsweredSurveys`, `allStudents`, and `allSurveys`. For instance, the `allAnsweredSurveys` field may look like this:
-```javascript
-allAnsweredSurveys: {edges: [
-           {node: {
-              email: "janesmith@hello.net",
-              grade: "SOPHOMORE",
-              status: "INCOMPLETE",
-              answers: "[{greetings:'hello, i\'m a JSON string that needs to be parsed'}]",
-           },
-           {node: {
-              email: "ivysays@hello.net",
-              grade: "FRESHMAN",
-              status: "FINALIZED",
-              answers: "[{hello: 'i\'m also a JSON string}]",
-           }, ...
-        ]},
+#### `getSurveys()`
+
+Fetches all surveys for guidance context (used on guidance survey management pages).
+
+```typescript
+async function getSurveys() {
+  const res = await fetchData("guidance/survey/")
+  const data = await res.json()
+  if (!res.ok) throw new Error("Failed to fetch surveys")
+  return data
+}
 ```
+
+#### `getQuestions()`
+
+Fetches all survey questions available for guidance counselors to manage/edit.
+
+```typescript
+async function getQuestions() {
+  const res = await fetchData("guidance/surveyquestions/")
+  const data = await res.json()
+  if (!res.ok) throw new Error("Failed to fetch surveys")
+  return data
+}
+```
+
+#### `createQuestion(question: Question)`
+
+Creates a new survey question.
+
+**Parameters:**
+
+- `question`: A `Question` object with all required fields
+
+**Behavior:**
+
+- POSTs to `/guidance/surveyquestions/` with the question object
+- Returns the created question with its backend-assigned ID
+
+#### `deleteQuestion(id: number)`
+
+Deletes a survey question by ID.
+
+**Parameters:**
+
+- `id`: The question ID to delete
+
+**Behavior:**
+
+- DELETEs `/guidance/surveyquestions/` with the question ID
+- Returns confirmation from backend
+
+#### `changeFlag(student: GuidanceStudent, flag: string, remove: boolean = false)`
+
+Updates a student's flag status (transfer, enl, team, regents, ib, etc.).
+
+**Parameters:**
+
+- `student`: The `GuidanceStudent` object to update
+- `flag`: The name of the flag to toggle (e.g., "transfer", "enl")
+- `remove`: If `true`, removes the flag; if `false`, adds it
+
+**Behavior:**
+
+- POSTs to `/guidance/updateFlag/` with the student ID, flag name, and remove flag
+- On success: updates the matching student in `allStudents` with the returned data
+- Returns the updated student data
+
+```typescript
+async function changeFlag(
+  student: GuidanceStudent,
+  flag: string,
+  remove: boolean = false
+) {
+  const res = await fetchData("guidance/updateFlag/", "POST", {
+    id: student.id,
+    flag: flag,
+    remove,
+  })
+  const data = await res.json()
+  if (!res.ok) return data
+  const index = allStudents.value.findIndex((s) => s.id === student.id)
+  allStudents.value[index] = {
+    ...allStudents.value[index],
+    ...data,
+  }
+  return data
+}
+```
+
+#### `getMeetings()`
+
+Fetches all meetings scheduled for the guidance counselor's students.
+
+**Behavior:**
+
+- GETs from `/guidance/meetings/`
+- Parses date strings into JavaScript `Date` objects
+- Populates `meetings` array and sets `meetingsFetched` to `true`
+
+```typescript
+async function getMeetings() {
+  const res = await fetchData("guidance/meetings/")
+  if (!res.ok) return await res.json()
+  const data = await res.json()
+
+  meetings.value = data.map((meeting: Meeting) => {
+    meeting.date = new Date(meeting.date)
+    return meeting
+  })
+  meetingsFetched.value = true
+}
+```
+
+#### `changeMeeting(deleteMeeting: boolean, meeting_id?: number, student_id?: number, date?: string, period?: number, memo?: string, notify?: boolean)`
+
+Creates, updates, or deletes a meeting record.
+
+**Parameters:**
+
+- `deleteMeeting`: If `true`, deletes the meeting; otherwise creates or updates
+- `meeting_id`: ID of existing meeting (for updates/deletes)
+- `student_id`: ID of student the meeting is for
+- `date`: ISO date string for the meeting
+- `period`: Period/time slot for the meeting
+- `memo`: Optional notes for the meeting
+- `notify`: Whether to send a notification to the student
+
+**Behavior:**
+
+- Calls `/guidance/meetings/` with PUT (create/update) or DELETE method
+- Returns updated meetings list with parsed dates
+
+#### `fetchStats()`
+
+Fetches course selection statistics for guidance dashboard.
+
+**Returns:** An object with:
+
+- `years`: Array of year values available in the stats
+- `data`: Array of `Stats` objects containing year-by-year analytics
+
+```typescript
+async function fetchStats() {
+  const res = await fetchData("guidance/stats")
+  const data = await res.json()
+  if (!res.ok) return { years: [], data: [] }
+  return { years: data.map((item: Stats) => item.year), data: data }
+}
+```
+
+### Utility Actions
+
+#### `setPopup(message: string, error: boolean = false)`
+
+Displays a notification popup to the user.
+
+**Parameters:**
+
+- `message`: Text to display in the popup
+- `error`: If `true`, styles as error (red); if `false`, styles as success (green)
+
+**Behavior:**
+
+- Clears existing popup and toggles the update flag to trigger reactive updates
+- Sets the message and error status
+
+#### `$reset()`
+
+Clears all user state for logout.
+
+```typescript
+function $reset() {
+  profileID.value = 0
+  initComplete.value = false
+  isAuth.value = false
+  firstName.value = ""
+  lastName.value = ""
+  email.value = ""
+  isGuidance.value = false
+  student.value = {} as Student
+}
+```
+
+---
 
 # Survey Store
+
+File: `src/stores/survey.ts`
+
+The survey store manages the complete survey lifecycle for both students and guidance counselors: loading surveys, maintaining editable answer state, detecting changes, validating required questions, and persisting updates.
+
 ## State
-The survey store takes the shape of the following interface:
+
+The survey store's state contains the following fields:
+
 ```typescript
-interface surveyStore {
-    currentAnsweredSurvey: answeredSurvey
-    currentResponse: surveyAnswer[]
-    currentSurvey: survey
-    loading: boolean
-    open: boolean
-    submit: boolean
-    missingAnswers: string[]
+interface SurveyStoreState {
+  loaded: boolean
+  open: boolean
+  coursesTaken: Course[]
+  coursesAvailable: Course[]
+  survey: Survey
+  answers: Answer[]
+  selectedCourses: Course[]
+  changes: Answer[]
+  missingAnswers: number[]
 }
 ```
-The survey store state is initially empty and will only be filled in once the user begins a survey. 
 
-The `currentResponse` field is used to store the survey answers from the current session. Any changes made to the survey answers by the user will be saved here. The `currentAnsweredSurvey` and `currentSurvey` fields are used to store the answered survey object and the survey, respectively, that the user is viewing. These fields are more helpful for guidance users, as they have multiple answered survey objects and different survey objects for each grade level.
+**Field Descriptions:**
 
-The `loading` field is used to indicate if any survey store actions are still running. 
-
-The `open` field indicated whether or not the survey is still available for a student to edit or not.
-
-The `submit` field indicates whether or not the survey has recently been submitted (this is used to urge the post-submission banner the appear).
-
-The `missingAnswers` field is used to indicate which questions still need to be filled in when the user attempts to submit an incomplete survey. 
+- **`loaded`**: Indicates whether survey data has been successfully fetched and is ready for display.
+- **`open`**: Boolean flag determining whether the survey is still available for editing (based on due date and finalization status).
+- **`survey`**: The `Survey` object containing the list of questions and original answers for comparison.
+- **`answers`**: Current working copy of the survey answers, editable by the user. Parsed from JSON string on load.
+- **`selectedCourses`**: Array of `Course` objects that the student has ranked in their final preference question.
+- **`changes`**: Tracks which answers have been modified since the survey was loaded (used to detect unsaved changes).
+- **`coursesTaken`**: List of courses the student has already completed.
+- **`coursesAvailable`**: List of courses available for the student to select from.
+- **`missingAnswers`**: Array of question IDs that are required but still empty (populated when `checkAnswers()` runs).
 
 ## Actions
-### saveSurvey()
-As its name states, this function is used to update the user's answers to their survey. 
-```javascript
-async saveSurvey(status: status, grade: String) {
-      const userStore = useUserStore();
-      const email = this.currentAnsweredSurvey.email;
-      const answers = this.currentResponse;
-      const jsonString = JSON.stringify(answers);
 
-      await axios
-        .post(
-          `${import.meta.env.VITE_URL}/graphql/`,
-          {
-            query: `mutation updateSurvey($email: String, $answers: JSONString, $status: String, $grade: String) {
-                updateSurvey(email: $email, answers: $answers, status: $status, grade: $grade) {
-                    survey {
-                        id
-                        answers
-                        status
-                    }
-                }
-            }`,
-            variables: {
-              email: email,
-              answers: jsonString,
-              status: status,
-              grade: grade,
-            },
-          },
-          {
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${userStore.access_token}`,
-            },
-          }
-        )
-        .then((res) => {
-          const studentStore = useStudentStore()
-          const guidanceStore = useGuidanceStore()
-          if (userStore.userType === "student") {
-            studentStore.answeredSurvey[0].answers = jsonString;
-            studentStore.answeredSurvey[0].status = status;
-          } else if (userStore.userType === "guidance") {
-            let survey = guidanceStore.allAnsweredSurveys.edges.filter(x => x.node.email === this.currentAnsweredSurvey.email && x.node.grade === this.currentAnsweredSurvey.grade)
-            let studentIndex = guidanceStore.allAnsweredSurveys.edges.indexOf(survey[0])
-            guidanceStore.allAnsweredSurveys.edges[studentIndex].node.answers = jsonString;
-            guidanceStore.allAnsweredSurveys.edges[studentIndex].node.status = status;
-          } 
-          if(status === 'COMPLETE') {
-            this.submit = true
-            setTimeout(() => {
-              this.submit = false
-            }, 1500)
-          }
-        });
-    },
-```
-This function takes in two arguments: status and grade. As you may already know from the Data Structures page, a answered survey object contains a field `status`, which indicates its status of completion. Here, we pass in 'INCOMPLETE' for status if the user is simply saving or 'COMPLETE' if the user is submitting their survey. For guidance counselors, when they submit a student's survey, the passed in status is 'FINALIZED', showing that the guidance counselor has looked it over.
+### `getSurvey(id: number = 0)`
 
-The second parameter, grade, is for backend purposes. A student may have multiple answered surveys that accumulate through each grade level. Passing in a grade level insures that the survey answers are saved to the correct answered survey object. 
+Loads a survey and its related course data for display and editing.
 
-As mentioned in the Data Structures page, answers for surveys are saved as a JSON string in the backend, so we have to stringify the `currentResponse` field. Remember, the `currentResponse` field is used to hold most recent changes made to survey answers. The last piece of information the backend needs to update the survey answers is the email of the student to whom the survey answers belong to. This information is taken from the survey store's `currentAnsweredSurvey` field. 
+**Parameters:**
 
-Once the request is made to the backend, we save the new answer and survey status in the frontend as well. If the survey had been submitted (not just saved), then we change the `submit` field to true to trigger a banner to appear (to let the user know the survey has been submitted successfully).
+- `id`: Student ID (for guidance context). If `0` or omitted, loads the student's own survey.
 
-### startSurvey()
-When a user begins their survey, we need to create a answered survey object for them to store their answers. 
-```javascript
-async startSurvey(email: string, grade: grade) {
-      const userStore = useUserStore();
-      const answers: Array<object> = [];
-      const allChosen = {
-        id: "allChosenCourses",
-        answer: {
-          courses: [],
-          preference: [],
-        }
-      };
+**Behavior:**
 
-      const noteToGuidance = {
-        id: "noteToGuidance",
-        answer: "",
-      };
+- Fetches from `/student/survey/` (student context) or `/guidance/survey/{id}` (guidance context)
+- On failure: sets `open` to `false` and returns
+- On success:
+  - Populates `survey` with the fetched survey data
+  - Updates `userStore.student.status` to reflect current survey status
+  - Parses the survey's answers JSON and stores in `answers`
+  - Populates `coursesAvailable` and `coursesTaken`
+  - Extracts the final ranked courses from the FINAL question answer
+  - Sets `loaded` to `true`
 
-      const guidanceFinalNote = {
-        id: "guidanceFinalNote",
-        answer: "",
-      };
-
-      answers.push(noteToGuidance, allChosen, guidanceFinalNote);
-      const jsonString = JSON.stringify(answers);
-      await axios
-        .post(
-          `${import.meta.env.VITE_URL}/graphql/`,
-          {
-            query: `mutation updateSurvey($email: String, $answers: JSONString, $grade: String) {
-              newSurvey(email: $email, answers: $answers, grade: $grade) {
-                  survey {
-                      id
-                      email
-                      answers
-                      status
-                      grade
-                  }
-              }
-          }`,
-            variables: {
-              email: email,
-              answers: jsonString,
-              grade: grade,
-            },
-          },
-          {
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${userStore.access_token}`,
-            },
-          }
-        )
-        .then((res) => {
-          const studentStore = useStudentStore()
-          const guidanceStore = useGuidanceStore()
-          if (userStore.userType === "student") {
-            studentStore.answeredSurvey[0] = res.data.data.newSurvey.survey;
-          } else if (userStore.userType === "guidance") {
-            const newStudentSurvey = {
-              node: res.data.data.newSurvey.survey,
-            };
-            guidanceStore.allAnsweredSurveys.edges.push(newStudentSurvey);
-          }
-        });
-    },
-```
-As mentioned in the Data Structures page, an answered survey object consists of `email`, `status`, `grade`, and `answers` fields. The `answers` field is an array where the actual answers to the survey us stored. Each question's answer is saved in its own individual object. When creating answeredSurvey objects, we want to first create answer objects for questions that are not actually part of the survey (ex/ the question on if the student wishes to leave their counselor a note). As seen above, we create three of such objects, one for the final preference question (rank all chosen classes), the note to guidance question, and the question for guidance counselors to leave a note for themselves. We give each of these objects a recognizable ID so we can easily find them in the array in the future. 
-
-After we gather all the necessary information to create a survey (student's email, grade level, and the answers array with the three freshly created answer objects mentioned above), the backend will create a new answered survey object for the student, which we then save in the frontend as well. 
-
-### setSurvey()
-This function is called whenever a survey is viewed. Its purpose is to set the survey store state with appropriate survey data to be referenced when displaying the survey to the user. 
-```javascript
-async setSurvey(email: string, grade: grade) {
-      const userStore = useUserStore();
-      const studentStore = useStudentStore();
-      const guidanceStore = useGuidanceStore()
-      this.loading = true;
-
-      if (userStore.userType === "student") {
-        if (studentStore.answeredSurvey[0] === undefined) {
-          await this.startSurvey(email, grade);
-        }
-
-        this.currentAnsweredSurvey = studentStore.answeredSurvey[0];
-        this.currentResponse = JSON.parse(
-          studentStore.answeredSurvey[0].answers
-        );
-
-        this.loading = false;
-      } else if (userStore.userType === "guidance") {
-        let survey = guidanceStore.allAnsweredSurveys.edges.filter(x => x.node.email === email && x.node.grade === grade)
-        let studentIndex = guidanceStore.allAnsweredSurveys.edges.indexOf(survey[0])
-
-        if (studentIndex < 0) {
-          await this.startSurvey(email, grade);
-          survey = guidanceStore.allAnsweredSurveys.edges.filter(x => x.node.email === email && x.node.grade === grade)
-          studentIndex = guidanceStore.allAnsweredSurveys.edges.indexOf(survey[0])
-          
-        }
-        this.currentAnsweredSurvey = guidanceStore.allAnsweredSurveys.edges[studentIndex].node;
-        this.currentResponse = JSON.parse(this.currentAnsweredSurvey.answers);
-
-        this.loading = false;
-      } 
+```typescript
+async function getSurvey(id: number = 0) {
+  const res = await fetchData(
+    id === 0 ? "student/survey/" : `guidance/survey/${id}`,
+  )
+  if (!res.ok) return (open.value = false)
+  const data: SurveyData = await res.json()
+  survey.value = data.survey
+  userStore.student.status = survey.value.status
+  answers.value = JSON.parse(JSON.stringify(data.survey.answers))
+  coursesAvailable.value = data.coursesAvailable
+  coursesTaken.value = data.coursesTaken
+  const finalQuestion = data.survey.questions.find(
+    (q) => q.questionType === "FINAL",
+  )
+  const finalAnswer = data.survey.answers.find(
+    (a) => a.question === finalQuestion.id,
+  )
+  selectedCourses.value = finalAnswer.answer
+    .map((ans) => data.coursesAvailable.find((c) => c.id === ans.course))
+    .flat()
+  loaded.value = true
 }
-``` 
-First, this survey checks if the student has started the survey yet. If not, then the startSurvey() function is called. As guidance and student data are different, the methods of finding if the student started their survey is also different. For students, simply check if the `answeredSurvey` field in the student store is empty. For guidance counselors, find the index of the student's survey in the `allAnsweredSurveys` array. If this returns -1, it means that the student's answered survey object does not exist. Once a answered survey object is created for the student, the function begins to set the survey store state up. 
-
-Survey answers are saved as a JSON string in the `answers` field of a answered survey object. We take this string and parse it into a JavaScript object. This object is saved to the `currentResponse` field to be edited when the user makes changes to the survey.
-
-### checkAnswers()
-This function checks if a survey is answered completely and ready for submission.
-```javascript
-async checkAnswers() {
-      const check: Array<string> = []
-      const userStore = useUserStore()
-
-      this.currentSurvey.question.forEach((x: surveyQuestion) => {
-        const answer: surveyStringAnswer| surveyAnswer | undefined = this.currentResponse.find(y => y.id === x.id)
-        if(x.questionType === 'GENERAL' || x.questionType === 'BOOLEAN') {
-          if(answer?.answer.trim()[0] === undefined) {
-            check.push(x.id)
-          } 
-        } else {
-          if(answer?.answer.courses.length === 0){
-            check.push(x.id)
-          }
-        }
-      })
-      this.missingAnswers = check
-      if(check.length === 0) {
-        if(userStore.userType === "student") {
-          await this.saveSurvey('COMPLETE', this.currentAnsweredSurvey.grade)
-        } else if(userStore.userType === "guidance") {
-          await this.saveSurvey('FINALIZED', this.currentAnsweredSurvey.grade)
-        }
-      } 
-},
 ```
-When the user pressed submit, we have to check if the survey is actually ready for submission. This function checks over every answer object in the answered survey object. If there are any answers that are still empty string, this indicates that the question has not been answered. The question with an empty answer object will have its ID added to the `missingAnswers` array in the survey store. Survey pages will access this survey to notify the user of which questions they still have to answer.
 
-If there are no issues with blank answers, the survey goes through the submission process. 
+### `saveSurvey(status: number)`
+
+Persists survey answers and status to the backend. Called when the student saves (draft) or submits the survey.
+
+**Parameters:**
+
+- `status`: `0` for save-as-draft, `1` or higher for submit (guidance users use `2` for "finalized")
+
+**Behavior:**
+
+- For students: first calls `checkAnswers()` to detect changes; if no changes and status is 0 (draft), displays "No changes detected" message
+- POSTs to `/student/survey/` or `/guidance/survey/{id}` with:
+  - `answers`: The changed answers array
+  - `notes`: (Guidance only) guidance counselor notes from survey
+  - `status`: The submission status
+- On success:
+  - Updates the local survey answers to match what was just persisted
+  - Clears the `changes` array
+  - Displays appropriate success message
+  - For draft saves: sets `open` to `false` to prevent further edits
+  - For submissions: updates `userStore.student.status` and redirects to dashboard or student list
+
+```typescript
+async function saveSurvey(status: number) {
+  if (!checkAnswers() && !userStore.isGuidance && status === 0)
+    return userStore.setPopup("No changes detected.")
+  const res = await fetchData(
+    userStore.isGuidance
+      ? `guidance/survey/${router.currentRoute.value.params.id}`
+      : "student/survey/",
+    "POST",
+    {
+      answers: changes.value,
+      notes: userStore.isGuidance ? survey.value.guidanceNotes : undefined,
+      status: status || undefined,
+    },
+  )
+  survey.value.answers = JSON.parse(JSON.stringify(answers.value))
+  changes.value = []
+  if (!res.ok) return
+  userStore.setPopup(
+    `Survey successfully ${status === 0 ? "saved" : "submitted"}.`,
+  )
+  if (status === 0) return (open.value = false)
+  userStore.student.status = await res.json()
+  if (userStore.isGuidance) return router.push("/guidance/studentlist")
+  router.push("/student/dashboard")
+}
+```
+
+### `createSurveyForStudent(id: number)`
+
+Creates a new answered survey for a student (guidance context only). Used when a guidance counselor starts a new survey for a student.
+
+**Parameters:**
+
+- `id`: Student ID to create the survey for
+
+**Behavior:**
+
+- POSTs to `/guidance/survey/{id}`
+- On failure: displays error and throws exception
+- On success:
+  - Populates `survey`, `answers`, `coursesAvailable`, `coursesTaken`
+  - Sets `open` to `true` so the survey can be edited immediately
+
+```typescript
+async function createSurveyForStudent(id: number) {
+  const res = await fetchData(`guidance/survey/${id}`, "POST")
+
+  if (!res.ok) {
+    userStore.setPopup("Failed to create survey.")
+    throw new Error("Creation failed")
+  }
+
+  const data = await res.json()
+
+  survey.value = data.survey
+  answers.value = JSON.parse(JSON.stringify(data.survey.answers))
+  coursesAvailable.value = data.coursesAvailable
+  coursesTaken.value = data.coursesTaken
+
+  open.value = true
+}
+```
+
+### `checkAnswers()`
+
+Validates the survey for completeness and detects changes from the original state.
+
+**Behavior:**
+
+- Compares `answers` against `survey.answers` to find changed fields; populates `changes` array
+- Iterates through all answers (except last 2, which are guidance-only fields):
+  - For `null` answers: skipped (considered incomplete but optional by default)
+  - For array answers (rankings): checks if length or content differs from original
+  - For string answers: performs exact string comparison
+  - For `OPTIONAL` questions: skipped from missing validation
+  - For non-optional questions: if empty/null/blank string, adds question ID to `missingAnswers`
+- Returns boolean: `true` if changes exist, `false` if survey is unchanged
+
+```typescript
+function checkAnswers() {
+  changes.value = answers.value.filter((ans) => {
+    const old = survey.value.answers.find((q) => q.question === ans.question)
+    if (ans.answer === null) return false
+    if (typeof ans.answer === "object")
+      return (
+        ans.answer.length !== old.answer.length ||
+        ans.answer.some((item, i) => item.course !== old.answer[i].course)
+      )
+    return ans.answer !== old.answer
+  })
+  missingAnswers.value = answers.value
+    .slice(0, -2)
+    .filter((ans) => {
+      let q = survey.value.questions.find((q) => q.id === ans.question)
+      if (ans.answer === null) return true
+      if (q.status === "OPTIONAL") return false
+      if (typeof ans.answer === "object") return ans.answer.length === 0
+      if (typeof ans.answer === "string") return ans.answer.trim() === ""
+      return false
+    })
+    .map((ans) => ans.question)
+  return changes.value.length > 0
+}
+```
+
+### `$reset()`
+
+Clears all survey state for logout.
+
+```typescript
+function $reset() {
+  open.value = true
+  loaded.value = false
+  missingAnswers.value = []
+  coursesTaken.value = []
+  coursesAvailable.value = []
+  survey.value = {} as Survey
+  answers.value = []
+}
+```
+
+---
+
+## Networking Pattern
+
+Both stores use a shared fetch pattern:
+
+```typescript
+async function fetchData(url: string, method?: string, body?: any) {
+  const options: RequestInit = { credentials: "include" }
+  if (method) {
+    options["method"] = method
+    options["headers"] = { "Content-Type": "application/json" }
+    options["body"] = JSON.stringify(body)
+  }
+  return await fetch(import.meta.env.VITE_URL + url, options)
+}
+```
+
+**Key points:**
+
+- `credentials: "include"` ensures session cookies are sent with every request (for session-based auth)
+- Base URL is read from `import.meta.env.VITE_URL` (e.g., `http://localhost:8000/`)
+- Responses are manually checked with `.ok` property and manually parsed as JSON
