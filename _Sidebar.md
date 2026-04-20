@@ -6,17 +6,17 @@
 
 **Architecture & Reference**
 
-* [Router](./Router-v2)
-* [Stores](./Stores-v2)
-* [Data Structures (v2)](./Data-Structures-v2)
+* [Router](./Router)
+* [Stores](./Stores)
+* [Data Structures](./Data-Structures)
 * [API Endpoints](./API-Endpoints)
 
 **Feature Flows**
 
-* [Student Side](./Student-Side-v2)
-* [Guidance Side](./Guidance-Side-v2)
-* [Survey System](./Survey-v2)
+* [Student Side](./Student-Side)
+* [Guidance Side](./Guidance-Side)
+* [Survey System](./Survey)
 
 **Components & UI**
 
-* [Views &amp; Components](./Views-and-Components-v2)
+* [Views &amp; Components](./Views-and-Components)
