@@ -1,195 +1,608 @@
-This page goes over how surveys are displayed, how answer survey objects (where students' answers are saved) are created, and how survey answers are saved. It will also go over the components making up a survey.
+# Survey System 
 
-* [How Surveys Work](#survey-breakdown)
-   - [Matching Questions to Answers](#matching-questions-to-answers)
-   - [Answers: Creating and Saving](#answers-creating-and-saving)
-   - [Exit Reminder](#exit-reminder)
-* [Components](#components)
-   - [General Question Component](#surveygeneralvue)
-   - [Boolean Question Component](#surveybooleanvue)
-   - [Checkbox Question Component](#surveycheckboxvue)
-   - [Drag and Drop Component](#surveydraggablevue)
-   - [Closed Final Rank Component](#closedfinalrankvue)
-   - [Closed Rank Component](#closedrankvue)
-   - [Page Scroll Component](#scrollpagevue)
+This page explains how surveys are displayed, how survey questions map to answers, how answer records are created and saved, and describes the survey-related components.
 
-## Survey Breakdown
-### Matching Questions to Answers
-To properly display a survey, we need two things: the survey questions and the student's answers. 
+- [Overview](#overview)
+- [Survey Data Loading](#survey-data-loading)
+- [Question-Answer Matching](#question-answer-matching)
+- [Answer Creation and Management](#answer-creation-and-management)
+- [Change Detection and Validation](#change-detection-and-validation)
+- [Save and Submit](#save-and-submit)
+- [Ranking Behavior](#ranking-behavior)
+- [Survey Components](#survey-components)
+- [Unsaved Changes Protection](#unsaved-changes-protection)
 
-As stated in the Data Structures page, the array of survey questions are stored in the `question` field of a survey object. Each question itself is an object, with the fields of `id`, `question`, `questionType`, `status`, and `className`. Answers, on the other hand, are stored in the `answers` field of an answered survey object. Each answer is also its own object, with the fields of `id`, `answer`, and sometimes `question`.
+## Overview
 
-Once we have both questions and answers, we match each question to its corresponding answer object through the use of IDs. As you may have noticed, both question and answer objects have the field `id`. Corresponding questions and answers share the same id, making it easy for us to pair them together. When displaying a question, we simply go through the answers array in search for the correct id.
+The survey system is the core workflow of the application. Students answer questions organized by subject, rank course preferences, and submit for guidance counselor review. Guidance counselors can edit, review, and finalize student surveys.
 
-### Answers: Creating and Saving
-As mentioned above, a student's answers are saved in `answers` field of the answered survey object. When exactly is this answered survey object made, and how is each answer itself being created and saved?
+**Key Stores:**
 
-Answered survey objects are created when students start their survey. As a recap of the Data Structures page, an answered survey object contains the following fields: `email`, `grade`, `status`, and `answers`. As you would expect, answer objects are saved in the `answers` field. When creating answered survey objects for the student, we initially add in three answer objects: 
+- `useSurveyStore` — manages survey state, answers, validation, and persistence
+- `useUserStore` — tracks survey status and unlock conditions
+
+**Key Views:**
+
+- `SurveyPage.vue` — student editing (one question at a time)
+- `ReviewSurvey.vue` — pre-submission review (all questions visible)
+- `ClosedSurvey.vue` — read-only view when locked or due date passed
+
+## Survey Data Loading
+
+**Primary Action:** `surveyStore.getSurvey(id?)` in `src/stores/survey.ts`
+
+**Endpoints:**
+
+- Student context (no `id`): `GET /student/survey/`
+- Guidance context (with `id`): `GET /guidance/survey/:id`
+
+**Response Structure:**
 
 ```typescript
-const allChosen = {
-    id: "allChosenCourses",
-    answer: {
-    courses: [],
-    preference: [],
-    }
-}; // final, overall course rankings
-
-const noteToGuidance = {
-    id: "noteToGuidance",
-    answer: "",
-}; // student note to guidance
-
-const guidanceFinalNote = {
-    id: "guidanceFinalNote",
-    answer: "",
-}; // guidance note to themselves
-```
-We create these beforehand because these "answers" correspond to parts of the survey that isn't exactly a question in the survey. For instance, the actual survey does not include a question asking the student if they would like to leave a note for their guidance counselor. The first object created above is used to store answers for the final preference ranking, which is also not a question in a survey object (although an important section). For these extraneous questions, we have to manually create the answer objects.
-
-How do answer objects for the rest of the survey get created then?
-
-If you navigate to each major survey component (`SurveyGeneral.vue`, `SurveyBoolean.vue`, and `SurveyCheckbox.vue`), you'll notice that each of them have something like this:
-
-`SurveyGeneral.vue`
-```typescript
-let index: number = surveyStore.currentResponse.findIndex(
-  (x) => x.id == props.question.id
-);
-
-if (index < 0) {
-    const questionAnswer = {
-      id: props.question.id,
-      question: props.question.question,
-      answer: "",
-    };
-
-    surveyStore.currentResponse.push(questionAnswer);
-    index = surveyStore.currentResponse.findIndex(
-      (x) => x.id == props.question.id
-    );
+{
+  survey: Survey                  // Full survey with questions and original answers
+  coursesAvailable: Course[]      // Courses the student can select
+  coursesTaken: Course[]          // Courses already completed
 }
 ```
 
-`SurveyGeneral.vue`
+**Store State Updated:**
+
+- `survey` — the full survey object with questions
+- `answers` — parsed copy of survey answers for editing (v-model binding)
+- `coursesAvailable` — filtered course list for each subject question
+- `coursesTaken` — display only; not selectable
+- `selectedCourses` — derived from final ranking answer (convenience)
+- `loaded` — set to `true` when ready for display
+
+## Question-Answer Matching
+
+Surveys contain two arrays that work together:
+
+**Questions Array** (`survey.questions[]`)
+
 ```typescript
-let index: number = surveyStore.currentResponse.findIndex(
-  (x) => x.id == props.question?.id
-);
-
-if (index < 0) {
-    const questionAnswer = {
-      id: props.question.id,
-      question: props.question.question,
-      answer: "",
-    };
-    surveyStore.currentResponse.push(questionAnswer);
-
-    index = surveyStore.currentResponse.findIndex(
-      (x) => x.id == props.question?.id
-    );
+interface SurveyQuestion {
+  id: number
+  question: string
+  questionType: 'GENERAL' | 'BOOLEAN' | 'DROPDOWN' | 'MATH' | 'ENGLISH' | ... | 'FINAL'
+  status: 'OPTIONAL' | 'STANDARD' | 'CLASS'
+  classReferenced?: string       // For CLASS status questions (e.g., "AP Comp Sci")
+  options?: string[]             // For DROPDOWN type
 }
 ```
 
-`SurveyCheckbox.vue`
+**Answers Array** (`survey.answers[]`)
+
 ```typescript
-let index: number = surveyStore.currentResponse.findIndex((x) => x.id == props.question?.id); 
-
-if (index < 0) {
-  const questionAnswer = {
-    id: props.question?.id,
-    question: props.question?.question,
-    answer: {
-      courses: [], 
-      preference: []
-    },
-  };
-  surveyStore.currentResponse.push(questionAnswer);
-
-  index = surveyStore.currentResponse.findIndex(
-    (x) => x.id == props.question?.id
-  );
+interface Answer {
+  question: number               // Question ID this answer corresponds to
+  answer: string | Rank[] | null // String for GENERAL/BOOLEAN, Rank[] for selections, null if empty
 }
 ```
-Essentially, for each question, we check if its corresponding answer object exists. If it doesn't, then we create one and save it to surveyStore's `currentResponse` field (refresher, this is where we save the student's new survey answers). As you may have noticed, the answers to checkbox questions are different than the answers to general and boolean questions. General and boolean questions have their answers saved as a string, while checkbox answers are saved in an object. 
 
-And that's how answer objects are created. Any time a student encounters a question they haven't seen before, it'll create a new answer object. By creating answer objects this way, we can accommodate for any new survey questions.
+**Matching Logic:**
 
-The way we detect when the user changes their answers is through v-model. V-model makes it easy for us to update the students answer, as it automatically updates the answers to whatever the student write (and also allowing us to easily display answers too). We v-model to the question's corresponding answer object in the surveyStore's `currentResponse` field. When the student is ready to save or submit, we just call the surveyStore's function for that.
+- Each `Answer` has a `question` field that references a `SurveyQuestion` by `id`
+- When rendering a question, find its corresponding answer by matching `question.id === answer.question`
+- When displaying answers, iterate through questions and look up the matching answer
 
-### Exit Reminder
-As you might have noticed, when trying to exit the survey without saving, the page asks you for confirmation to leave the page. On each survey page, we have implemented this. We use a watcher to detect changes to the survey answer. When the answer changes, we add an event listener for beforeunload.  This essentially looks for when the user exits the tab or tries to refresh, and when the user does attempt to do this, it will warn them. 
+**Example:**
 
-However, this doesn't route changes or navigating to previous pages. That's why we also use onBeforeRouteLeave. When the user attempts to leave the route, we ask them for confirmation. 
+```typescript
+const question = survey.value.questions[0]  // { id: 5, question: "Name a course...", ... }
+const answer = answers.value.find(a => a.question === question.id)
+// answer = { question: 5, answer: "AP Comp Sci" }
+```
 
-## Components
-### SurveyGeneral.vue
-Questions with the `questionType` of 'GENERAL' is displayed using this component.
+## Answer Creation and Management
 
-This component is used to display input text box questions. It has two props: `question` and `isDisabled`. `question` contains data on the question to be displayed and `isDisabled` is to tell the component whether or not we should disable the input box (when survey is locked). 
+### Initial Answer Objects
 
-### SurveyBoolean.vue
-Questions with the `questionType` of 'BOOLEAN' is displayed using this component. 
+When a student starts a survey via `surveyStore.getSurvey()`, the backend provides a survey object with a pre-populated answers array. This array includes three "special" answers that don't correspond to questions:
 
-This component is used to display yes or no questions. It has two props: `question` and `isDisabled`. `question` contains data on the question to be displayed and `isDisabled` is to tell the component whether or not we should disable the input box (when survey is locked). 
+```typescript
+// These are created server-side, not in the component:
+allChosen = {
+  question: "allChosenCourses",  // Special ID
+  answer: []                       // Final course ranking (Rank[])
+}
 
-When displaying boolean questions, we also pay attention to two more fields on the question object: `status` and `className`. As you know, many boolean questions are for the student's interest in a certain class. We want these classes to appear in the final preference ranking and we do so with the help of these two fields. As a refresher for the Data Structures page, the question's `status` can either be 'STANDARD', 'CLASS', or 'OPTIONAL'. For boolean questions, we only care for if the question is a 'CLASS' or 'STANDARD' status. 
+noteToGuidance = {
+  question: "noteToGuidance",     // Special ID
+  answer: ""                       // Student note to guidance
+}
 
-If the boolean question has a `STANDARD` status, we don't need to take any farther action.
+guidanceFinalNote = {
+  question: "guidanceFinalNote",  // Special ID
+  answer: ""                       // Guidance note to themselves
+}
+```
 
-If the question has a 'CLASS' status, this means that the question refers to a class. The class that the question refers to is named in the `className` field. When the user answers yes to these questions, we take the class name in the `className` field and append it to the final ranking list. Note that the `className` field should only be filled in when the question status is `CLASS`. 
+These exist because:
 
-The blob of code at the bottom of the file (in the watcher) is used to add or remove the class from the final rankings. More on the ranking process will be explained in the SurveyCheckbox section. 
+- Final course ranking is not a survey question; it's a composite of all ranked selections
+- Notes are not questions; they're messages between student and counselor
 
-### SurveyCheckbox.vue
-Questions with a `questionType` that is not 'GENERAL' or 'BOOLEAN' (meaning it has a subject question type) is displayed using this component. 
+### Answer Creation on Question Encounter
 
-This component is used to display questions where the student gets to pick which classes they are interested in. Each of these questions are subject specific. It has two props: `question`, `choices`, and `color`. `question` contains data on the question to be displayed, `choices` is an array of the class choices for the question (filtered by the question type from the `coursedAvailable` field), and `color` is to determine the color of the drag and drop component (blue for student, green for guidance).
+When a survey component (e.g., `General.vue`, `Checkbox.vue`) first renders, it checks if its answer already exists. If not, it creates one:
 
-When displaying checkbox questions, we need to pay attention the question's `status` field. If the question has a status of `OPTIONAL`, this means the student should be given the choice to not choose any courses form the list (ex/ for tech class questions). For optional checkbox questions, we add an extra option of 'Not Interested'. When this button is chosen, we call the function `toggleInterest`. If the user chose that they are not interested, then we remove any classes they previously chosen (and remove them from rankings too, of course). We also disable the options for courses. If the user unchecks the not interested button (indicating they are interested in take the classes), then we simply remove the disable field on the other options and allow the question to function as it normally would.
+**Pattern in Survey Components:**
 
-How do we update the user's answers and set up rankings?
+```typescript
+// Example from General.vue
+const index = surveyStore.answers.findIndex(a => a.question === question.id)
 
-When adding a newly chosen course to the ranking list, we simply assign a rank that is at the bottom of the list. When removing a course, we first remove the course's rank object from the preferences array. Then, we order every course in the array from highest ranking (being 1) to lowest ranking and reassign ranks according to their index (0 index means rank 1, etc). 
+if (index < 0) {
+  // Answer doesn't exist yet; create it
+  const newAnswer = {
+    question: question.id,
+    answer: ""  // Empty string for GENERAL questions
+  }
+  surveyStore.answers.push(newAnswer)
+}
 
-How students get to rearrange rankings is discussed in the SurveyDraggable section.
+// Now bind to v-model
+// <input v-model="surveyStore.answers[index].answer" />
+```
 
-### SurveyDraggable.vue
-This component is used to display course rankings and allows students to edit this ranking. It can be found accompanying each checkbox question and also at the end of the survey for the final preference ranking. 
+**Different Answer Types by Question Type:**
 
-This component has three props: `courses`, `index`, and `color`. `courses` is the array of rankings (aka the preference field of checkbox answers). `index` is the index of the displayed question in the survey object (this index will be needed later to save the updated ranks). `color` determines the color of the drag and drop components (green for guidance, blue for student).
+- **GENERAL, BOOLEAN, DROPDOWN:** `answer` is a `string`
+- **Subject categories (MATH, ENGLISH, etc.):** `answer` is a `Rank[]` array (ranked course selections)
+- **FINAL:** Special `answer` is a `Rank[]` containing all final course preferences
+- **Special fields (noteToGuidance, guidanceFinalNote):** `answer` is a `string`
 
-To display each course in the drag and drop, we first need to find out the number of courses there are first. We accomplish this by finding the length of the prop `courses`. We then create a div for the number of courses there are and assign each div to a number (for ex/ if there are 3 classes, create 3 divs with id 1, id 2, and id 3). Then, we simply go through the courses list and match up each ranked course to its corresponding div (rank 1's name is displayed in the div with id 1, etc etc). 
+### Answer Updates via V-Model
 
-When dragging and dropping, the way we find the original ranking and the new ranking for the selected classes is through these div's ids as well. Updating the selected course's ranking is simple: give it the new rank where it was dropped. If the ranked 3rd class was dropped on the div with id 1, give the class a rank of 1. As for the rest of the courses in the array, updating their ranks would be simple math:
+When students interact with survey components, `v-model` bindings automatically update answers:
 
-If the selected class's rank is being increased (ex/ rank 6 to rank 2), any class that has a ranking between the selected class's old and new ranks should have their ranks lowered by 1. When I say lower by 1, I really mean adding 1 to the rank because look: _lowering_ the rank from 3 to 4, is essentially adding 1 to 3, making it 4. The course that was originally ranked the selected class's new rank will also have its rank lowered by one. 
+```typescript
+// In General.vue
+<input 
+  v-model="surveyStore.answers[index].answer"
+  @input="surveyStore.answers[index].answer = $event.target.value"
+/>
+```
 
-So essentially, when increasing a selected course's rank, any course with ranks > the old rank and <= the new rank will have their ranks lowered by one. 
+This two-way binding ensures answers are always in sync with user input without manual update logic.
 
-**Here's an example:**  
-* We move AP Comp Sci from rank 6 to rank 2. (increase in rank)  
-* AP Comp Sci's rank is now 2.  
-* The OG rank 2 gets pushed down to rank 3.  
-* OG rank 3 gets pushed down a rank as well due to this...  
-* And it keeps going until the now vacant rank 6 (cuz AP Comp got promoted and left this lower ranking) is filled in with the OG rank 5. OG rank 5 now has a rank of 6.    
-* The change of rankings stops here. Any courses after rank 6 and before rank 2 is not affected.   
+## Change Detection and Validation
 
-Decreasing the selected class's rank works similarly. When increasing a course's rank, any course with ranks < the old rank and >= the new rank will have their ranks increased by one (aka subtracting 1 from their OG ranks). 
+**Primary Action:** `surveyStore.checkAnswers()`
 
-**Here's an example:**  
-* We move Adv CAD from rank 3 to 6. (decrease in rank)  
-* Adv CAD's rank is now 6.  
-* The OG rank 6 gets pushed up to rank 5.  
-* The OG rank 5 gets crowded out and gets pushed to rank 4...  
-* And it keeps going until the now vacant rank 3 (cuz Adv CAD got demoted and left this higher ranking) is filled in with the OG rank 4. OG rank 4 now has a rank of 3.   
-* The change of rankings stops here. Any courses before rank 3 and after rank 6 is not affected.   
+This function runs when the user clicks "Save" or "Submit". It computes two things:
 
-### closedFinalRank.vue
-This is to display the final rankings when surveys are closed. It simply lists out the rankings instead of drag and drop.
+### 1. Change Detection (`changes` array)
 
-### closedRank.vue
-This is to display course rankings when surveys are closed. It simply lists out the rankings instead of drag and drop.
+Compares current `answers` against the original `survey.answers` to find what changed:
 
-### ScrollPage.vue
-This component allows the user to scroll to the top or bottom of the page. When the user is at the top of page, only the bottom button would appear. If the page is on the bottom, only the top button would appear. 
+```typescript
+changes.value = answers.value.filter((ans) => {
+  const original = survey.value.answers.find(q => q.question === ans.question)
+  if (ans.answer === null) return false  // Null is not a change
+  
+  if (typeof ans.answer === "object") {
+    // For Rank[] answers: check length and content
+    return (
+      ans.answer.length !== original.answer.length ||
+      ans.answer.some((item, i) => item.course !== original.answer[i].course)
+    )
+  }
+  
+  // For string answers: exact comparison
+  return ans.answer !== original.answer
+})
+```
+
+**Used for:** Preventing "no changes detected" false saves when students click save without modifying anything.
+
+### 2. Missing Answer Validation (`missingAnswers` array)
+
+Identifies which required questions are still unanswered:
+
+```typescript
+missingAnswers.value = answers.value
+  .slice(0, -2)  // Exclude last 2 special fields (guidance notes)
+  .filter((ans) => {
+    const question = survey.value.questions.find(q => q.id === ans.question)
+  
+    // Skip optional questions
+    if (question.status === "OPTIONAL") return false
+  
+    // Check for empty answers
+    if (ans.answer === null) return true
+    if (typeof ans.answer === "object") return ans.answer.length === 0
+    if (typeof ans.answer === "string") return ans.answer.trim() === ""
+  
+    return false
+  })
+  .map(ans => ans.question)  // Return question IDs
+```
+
+**Validation Rules:**
+
+- `OPTIONAL` status questions: always pass (can be blank)
+- `STANDARD` or `CLASS` questions: must have an answer
+- String answers: trimmed and checked for emptiness
+- Array answers (rankings): must have at least one item
+- `null` or `undefined`: treated as missing
+
+**Blocking:** If `missingAnswers.length > 0` and user tries to submit (not save), submission is blocked and `missingAnswers` is displayed for correction.
+
+## Save and Submit
+
+**Primary Action:** `surveyStore.saveSurvey(status)`
+
+### Parameters
+
+- `status: number`
+  - `0` — save as draft (keeps survey open for editing)
+  - `1` — submit for student; finalize for guidance
+  - Other values indicate guidance-specific statuses
+
+### Request Payload
+
+```typescript
+{
+  answers: Answer[]              // Only the changed answers
+  notes?: string                 // (Guidance only) counselor notes
+  status: number                 // Submit status
+}
+```
+
+### Endpoints
+
+- Student save/submit: `POST /student/survey/`
+- Guidance save/finalize: `POST /guidance/survey/:id`
+
+### Behavior
+
+**Before Save:**
+
+- For students with `status === 0` (draft), calls `checkAnswers()` to ensure changes exist
+- If no changes, displays "No changes detected" and returns
+
+**After Save:**
+
+- On success:
+
+  - Updates local `survey.answers` to reflect what was persisted
+  - Clears `changes` array
+  - Displays success message (saved/submitted)
+  - For draft (`status === 0`): sets `surveyStore.open = false` to prevent further edits
+  - For submit (`status === 1`): updates `userStore.student.status` and redirects to dashboard
+- On failure:
+
+  - Displays error message
+  - Keeps survey open for retry
+
+## Ranking Behavior
+
+### How Rankings Work
+
+Ranking occurs in two places:
+
+1. **Subject Question Ranking** — within each subject (Math, English, etc.)
+2. **Final Preference Ranking** — all ranked courses combined for final submission
+
+### Question → Ranking Flow
+
+When a student selects a course in a subject question (Checkbox component):
+
+```typescript
+// User checks "AP Comp Sci"
+// In Checkbox.vue:
+selectedCourses.push(apCompSciCourse)
+rankings.preference.push({
+  course: apCompSciCourse.id,
+  rank: rankings.preference.length + 1  // Assign to bottom of list
+})
+```
+
+### Drag-and-Drop Reordering
+
+The `Draggable.vue` component allows students to reorder ranked courses.
+
+**Reordering Logic:**
+
+When a course is moved from rank A to rank B:
+
+**If promoting (A > B, i.e., moving up):**
+
+- Course's new rank = B
+- Any course with rank >= B and < A gets rank += 1 (pushed down)
+- Example: Moving rank 6 to rank 2 → ranks 2,3,4,5 shift down to 3,4,5,6
+
+**If demoting (A < B, i.e., moving down):**
+
+- Course's new rank = B
+- Any course with rank > A and <= B gets rank -= 1 (pushed up)
+- Example: Moving rank 3 to rank 6 → ranks 4,5,6 shift up to 3,4,5
+
+### Read-Only Ranking Display
+
+When survey is locked (`surveyStore.open === false`):
+
+- `ClosedRank.vue` — displays subject-specific rankings (read-only list)
+- `ClosedFinalRank.vue` — displays final combined ranking (read-only list)
+
+## Survey Components
+
+All survey components live in `src/components/Survey/`.
+
+### `General.vue` — Text Input Questions
+
+**Question Type:** `GENERAL`
+
+Displays free-text input questions with optional multi-line support.
+
+**Props:**
+
+- `question: SurveyQuestion` — the question to display
+- `isDisabled: boolean` — if `true`, disables input (survey locked)
+
+**Answer Type:** `string`
+
+**Behavior:**
+
+- On first render: checks if answer exists; creates if missing
+- Binds input to `surveyStore.answers[index].answer` via v-model
+- Automatically updates answer as user types
+
+```vue
+<input 
+  v-model="surveyStore.answers[foundIndex].answer"
+  :disabled="isDisabled"
+/>
+```
+
+### `Boolean.vue` — Yes/No Questions
+
+**Question Type:** `BOOLEAN`
+
+Displays binary yes/no questions with two-button interface.
+
+**Props:**
+
+- `question: SurveyQuestion` — the question to display
+- `isDisabled: boolean` — if `true`, disables buttons
+
+**Answer Type:** `string` (values: "true", "false", or empty)
+
+**Special Behavior — CLASS Status:**
+
+If `question.status === "CLASS"`, this question refers to a specific course (e.g., "Are you interested in AP Comp Sci?").
+
+When user selects "yes":
+
+- The course name from `question.classReferenced` is added to final ranking
+
+When user selects "no":
+
+- The course is removed from final ranking
+
+```typescript
+// In watcher on answer change:
+if (question.value.status === "CLASS") {
+  if (answer === "true") {
+    // Add course to final ranking
+    finalRanking.push({
+      course: getCourseIdFromName(question.classReferenced),
+      rank: finalRanking.length + 1
+    })
+  } else {
+    // Remove course from final ranking
+    finalRanking = finalRanking.filter(r => r.courseName !== question.classReferenced)
+  }
+}
+```
+
+### `Dropdown.vue` — Single-Select Questions
+
+**Question Type:** `DROPDOWN`
+
+Displays dropdown/select lists with predefined options.
+
+**Props:**
+
+- `question: SurveyQuestion` — the question; `options` field contains choices
+- `isDisabled: boolean` — if `true`, disables dropdown
+
+**Answer Type:** `string` (the selected option)
+
+**Behavior:**
+
+- Renders `<select>` with options from `question.options`
+- V-model binding updates answer as user selects
+
+### `Checkbox.vue` — Subject-Specific Course Selection
+
+**Question Type:** Subject category name (e.g., `MATH`, `ENGLISH`, `SCIENCE`)
+
+Displays a list of courses for a subject and allows multi-select. Often paired with `Draggable.vue` for ranking.
+
+**Props:**
+
+- `question: SurveyQuestion` — identifies the subject
+- `choices: Course[]` — filtered courses for this subject
+- `color: string` — "blue" (student) or "green" (guidance) for UI styling
+
+**Answer Type:** `Rank[]` — array of ranked course selections
+
+```typescript
+interface RankedCourse {
+  course: number  // Course ID
+  rank: number    // Position (1 = highest preference)
+}
+```
+
+**Behavior:**
+
+On component mount, finds or creates answer:
+
+```typescript
+const index = surveyStore.answers.findIndex(a => a.question === question.id)
+if (index < 0) {
+  surveyStore.answers.push({
+    question: question.id,
+    answer: []  // Empty Rank[] array
+  })
+}
+```
+
+**Optional Question Handling:**
+
+If `question.status === "OPTIONAL"`, displays a "Not Interested" button:
+
+- If clicked: disables course options, clears any selections, removes from ranking
+- If unchecked: re-enables course options, survey behaves normally
+
+**Selection Logic:**
+
+When user checks a course:
+
+```typescript
+if (!isSelected(course)) {
+  newRanking.push({
+    course: course.id,
+    rank: newRanking.length + 1  // Bottom of list
+  })
+}
+```
+
+When user unchecks a course:
+
+```typescript
+if (isSelected(course)) {
+  const removedRank = getRank(course)
+  newRanking = newRanking.filter(r => r.course !== course.id)
+  // Re-rank remaining: shift any rank > removed down by 1
+  newRanking.forEach(r => {
+    if (r.rank > removedRank) r.rank -= 1
+  })
+}
+```
+
+### `Draggable.vue` — Drag-and-Drop Ranking
+
+**Used in:** `Checkbox.vue` (subject rankings) and `ReviewSurvey.vue` (final ranking)
+
+Provides drag-and-drop interface to reorder ranked courses.
+
+**Props:**
+
+- `courses: Rank[]` — the ranked courses (from answer.answer)
+- `index: number` — position of this question in survey (for lookup)
+- `color: string` — "blue" or "green" for styling
+
+**Display:**
+
+Creates a numbered slot for each rank:
+
+```vue
+<div class="rank-slot" v-for="rankNum in courses.length" :key="rankNum">
+  <div class="rank-number">{{ rankNum }}</div>
+  <div class="course-name" draggable>
+    {{ getCourseNameByRank(rankNum) }}
+  </div>
+</div>
+```
+
+**Drag Logic:**
+
+When course is dropped into new position:
+
+- Compute old rank and new rank
+- If promoting (moving up): shift courses between new and old down by 1
+- If demoting (moving down): shift courses between old and new up by 1
+- Update all affected ranks in answer array
+
+### `ClosedRank.vue` — Display Subject Rankings (Locked)
+
+**Used in:** `ClosedSurvey.vue` for subject-specific rankings
+
+Shows ranked courses after survey is locked.
+
+**Props:**
+
+- `courses: Rank[]` — the ranked courses
+- `label: string` — subject name
+
+**Display:**
+
+Simple list of courses ordered by rank:
+
+```vue
+<ol>
+  <li v-for="rank in courses" :key="rank.course">
+    {{ getCourseNameById(rank.course) }}
+  </li>
+</ol>
+```
+
+Read-only; no drag-and-drop.
+
+### `ClosedFinalRank.vue` — Display Final Rankings (Locked)
+
+**Used in:** `ClosedSurvey.vue` for final preference ranking
+
+Shows all ranked courses combined (from all subjects) after survey is locked.
+
+**Props:**
+
+- `courses: Rank[]` — all final ranked courses
+
+**Display:**
+
+Ordered list of final preferences, read-only.
+
+### `ScrollPage.vue` — Page Navigation Buttons
+
+Provides quick scroll-to-top and scroll-to-bottom buttons for long survey pages.
+
+**Behavior:**
+
+- Only shows "scroll down" button when user is near top of page
+- Only shows "scroll up" button when user is near bottom of page
+- Smooth scroll animation on click
+
+## Unsaved Changes Protection
+
+### Route Leave Guard
+
+When student tries to navigate away from survey page:
+
+```typescript
+// In SurveyPage.vue or ReviewSurvey.vue
+onBeforeRouteLeave((to, from, next) => {
+  if (surveyStore.changes.length > 0) {
+    const confirmed = confirm("You have unsaved changes. Leave anyway?")
+    if (!confirmed) return next(false)
+  }
+  next()
+})
+```
+
+### Browser Unload Guard
+
+When student tries to close the tab or browser:
+
+```typescript
+// In SurveyPage.vue
+watch(
+  () => surveyStore.answers,
+  () => {
+    window.addEventListener("beforeunload", (e) => {
+      if (surveyStore.changes.length > 0) {
+        e.preventDefault()
+        e.returnValue = ""
+      }
+    })
+  },
+  { deep: true }
+)
+```
+
+Both guards trigger when `surveyStore.changes` is non-empty, preventing accidental loss of work.
