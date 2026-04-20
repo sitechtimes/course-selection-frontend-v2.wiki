@@ -1,39 +1,53 @@
-This page discusses the main features of the project's student end.
+# Student Side
 
-* [Survey Page](#survey-page)
-* [Review Survey Page](#review-survey-page)
-* [Locked Survey Page](#locked-survey-page)
+## Main routes
 
-## Survey Page
-The survey page shows one question at a time. We do this by using an index, iterating through the array of survey questions to display one each time. Each time the index changes, the currentQuestion variable changes, effectively changing the question displayed.
+- `/student/dashboard`
+- `/student/survey`
+- `/student/survey/review`
+- `/student/survey/closed`
 
-Changing between the questions:
-```typescript
-const previousQuestion = () => {
-  currentIndex.value--;
-  currentQuestion = surveyStore.currentSurvey.question[currentIndex.value];
+## Dashboard
 
-  max.value = false;
-  if (currentIndex.value === 0) {
-    min.value = true;
-  }
-};
+`src/views/StudentDashboard.vue` provides:
 
-const nextQuestion = () => {
-  currentIndex.value++;
-  currentQuestion = surveyStore.currentSurvey.question[currentIndex.value];
+- Welcome state and account status
+- Survey due date and survey status
+- Meeting reminder info
+- Entry points to survey and course info
 
-  min.value = false;
-  if (currentIndex.value === surveyStore.currentSurvey.question.length - 1) {
-    max.value = true;
-  }
-};
-```
+## Survey page
 
-## Review Survey Page
-The review page displays all survey pages. This is the page where students submit their survey. Submitting the survey calls the survey store's  checkAnswers function. This checks over if every question has been answered.
+`src/views/SurveyPage.vue` renders one question at a time.
 
-When a student has previously submitted the survey, they will be automatically be redirected to this page the next time they view the survey (with the use of navigation guards).
+Navigation through questions is index-based (`currentIndex`) with back/next controls.
 
-## Locked Survey Page
-This is what the student sees when the survey is no longer up for editing (such as when the guidance counselor finalizes their survey or when the due date is over). Note that this view uses different survey components for checkbox questions (uses closed ranking components).
+Component dispatch by `questionType`:
+
+- `GENERAL` → `components/Survey/General.vue`
+- `BOOLEAN` → `components/Survey/Boolean.vue`
+- `DROPDOWN` → `components/Survey/Dropdown.vue`
+- subject types (`MATH`, `ENGLISH`, etc.) → `components/Survey/Checkbox.vue`
+
+## Review page
+
+`src/views/ReviewSurvey.vue`:
+
+- renders all questions and answers
+- validates required fields (`surveyStore.missingAnswers`)
+- submits via `surveyStore.saveSurvey(1)`
+
+Students may return to review/edit before final closure; the review page acts as both pre-submit confirmation and later revision entry.
+
+## Closed page
+
+`src/views/ClosedSurvey.vue` is read-only and used when survey editing is closed/finalized.
+
+## Unsaved-changes guards
+
+Student survey pages use:
+
+- `onBeforeRouteLeave`
+- `window.beforeunload`
+
+to warn about accidental navigation without saving.
