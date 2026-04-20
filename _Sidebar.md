@@ -1,4 +1,4 @@
-## Course Selection Frontend v2
+## Course Selection Frontend 
 
 **Getting Started**
 
@@ -6,17 +6,17 @@
 
 **Architecture & Reference**
 
-* [Router (v2)](./Router-v2)
-* [Stores (v2)](./Stores-v2)
+* [Router](./Router-v2)
+* [Stores](./Stores-v2)
 * [Data Structures (v2)](./Data-Structures-v2)
 * [API Endpoints](./API-Endpoints)
 
 **Feature Flows**
 
-* [Student Side (v2)](./Student-Side-v2)
-* [Guidance Side (v2)](./Guidance-Side-v2)
-* [Survey System (v2)](./Survey-v2)
+* [Student Side](./Student-Side-v2)
+* [Guidance Side](./Guidance-Side-v2)
+* [Survey System](./Survey-v2)
 
 **Components & UI**
 
-* [Views &amp; Components (v2)](./Views-and-Components-v2)
+* [Views &amp; Components](./Views-and-Components-v2)
